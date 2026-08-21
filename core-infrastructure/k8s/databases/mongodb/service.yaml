@@ -16,3 +16,25 @@ spec:
   selector:
     app: mongodb
   type: ClusterIP
+---
+# Governing Service for the mongodb StatefulSet (spec.serviceName). Must be
+# headless so each replica gets a stable DNS name: mongodb-0.mongodb-headless.
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: mongodb
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/part-of: can-aaipe-infra
+  name: mongodb-headless
+  namespace: default
+spec:
+  clusterIP: None
+  ports:
+    - name: mongodb
+      port: 27017
+      protocol: TCP
+      targetPort: 27017
+  publishNotReadyAddresses: true
+  selector:
+    app: mongodb

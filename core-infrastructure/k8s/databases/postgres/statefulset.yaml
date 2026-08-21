@@ -73,6 +73,8 @@ spec:
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
               name: postgres-storage
+      imagePullSecrets:
+        - name: ecr-registry-secret
       nodeSelector:
         postgres-data: 'true'
   updateStrategy:

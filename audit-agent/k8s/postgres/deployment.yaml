@@ -66,6 +66,8 @@ spec:
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
               name: data
+      imagePullSecrets:
+        - name: ecr-registry-secret
       volumes:
         - emptyDir:
             sizeLimit: 5Gi

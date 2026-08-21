@@ -76,6 +76,8 @@ spec:
           volumeMounts:
             - mountPath: /dgraph
               name: dgraph-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
       initContainers:
         - command:
             - /bin/sh

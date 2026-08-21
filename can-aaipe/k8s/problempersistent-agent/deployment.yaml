@@ -97,6 +97,8 @@ spec:
             requests:
               cpu: 500m
               memory: 1Gi
+      imagePullSecrets:
+        - name: ecr-registry-secret
       nodeSelector:
         kubernetes.io/arch: amd64
       terminationGracePeriodSeconds: 1500

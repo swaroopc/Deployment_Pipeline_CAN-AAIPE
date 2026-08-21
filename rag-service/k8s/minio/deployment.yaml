@@ -84,6 +84,8 @@ spec:
           volumeMounts:
             - mountPath: /data
               name: minio-storage
+      imagePullSecrets:
+        - name: ecr-registry-secret
       initContainers:
         - command:
             - sh

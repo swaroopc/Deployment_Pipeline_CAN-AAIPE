@@ -63,6 +63,8 @@ spec:
               name: nginx-cache
             - mountPath: /tmp
               name: nginx-tmp
+      imagePullSecrets:
+        - name: ecr-registry-secret
       volumes:
         - configMap:
             name: update-service-nginx-config

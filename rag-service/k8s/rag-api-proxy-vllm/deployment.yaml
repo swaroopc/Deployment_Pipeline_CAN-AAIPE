@@ -38,6 +38,8 @@ spec:
           volumeMounts:
             - mountPath: /etc/nginx/conf.d
               name: config
+      imagePullSecrets:
+        - name: ecr-registry-secret
       volumes:
         - configMap:
             name: nginx-proxy-vllm-config

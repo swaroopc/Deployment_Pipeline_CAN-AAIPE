@@ -41,3 +41,5 @@ spec:
             requests:
               cpu: 300m
               memory: 1536Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret

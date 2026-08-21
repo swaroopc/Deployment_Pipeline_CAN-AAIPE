@@ -109,6 +109,8 @@ spec:
           volumeMounts:
             - mountPath: /var/kafka-logs
               name: kafka-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
       initContainers:
         - command:
             - sh

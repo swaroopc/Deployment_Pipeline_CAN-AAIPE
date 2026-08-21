@@ -55,6 +55,8 @@ spec:
               cpu: 200m
               memory: 256Mi
       enableServiceLinks: false
+      imagePullSecrets:
+        - name: ecr-registry-secret
       initContainers:
         - command:
             - sh

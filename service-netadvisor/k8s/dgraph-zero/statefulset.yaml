@@ -57,6 +57,8 @@ spec:
           volumeMounts:
             - mountPath: /dgraph
               name: dgraph-zero-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
   updateStrategy:
     rollingUpdate:
       partition: 0

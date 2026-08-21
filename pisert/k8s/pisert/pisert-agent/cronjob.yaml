@@ -71,6 +71,8 @@ spec:
                 requests:
                   cpu: 50m
                   memory: 32Mi
+          imagePullSecrets:
+            - name: ecr-registry-secret
           restartPolicy: OnFailure
       ttlSecondsAfterFinished: 3600
   schedule: 0 2 * * *
@@ -179,6 +181,8 @@ spec:
                 requests:
                   cpu: 50m
                   memory: 32Mi
+          imagePullSecrets:
+            - name: ecr-registry-secret
           restartPolicy: OnFailure
       ttlSecondsAfterFinished: 3600
   schedule: 0 3 * * *

@@ -118,6 +118,8 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
+      imagePullSecrets:
+        - name: ecr-registry-secret
       restartPolicy: OnFailure
       volumes:
         - configMap:

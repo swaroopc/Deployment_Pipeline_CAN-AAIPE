@@ -60,6 +60,8 @@ spec:
           volumeMounts:
             - mountPath: /data
               name: redis-storage
+      imagePullSecrets:
+        - name: ecr-registry-secret
       volumes:
         - name: redis-storage
           persistentVolumeClaim:

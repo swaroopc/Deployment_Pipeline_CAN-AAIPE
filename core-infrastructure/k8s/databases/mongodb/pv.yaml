@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  labels:
+    app: mongodb
+  name: mongodb-storage-pv
+spec:
+  accessModes:
+    - ReadWriteOnce
+  capacity:
+    storage: 50Gi
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: mongodb-storage
+    namespace: default
+  local:
+    path: /var/lib/can-aaipe/mongodb
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - agenticai-cluster-w1.lab.internal
+  persistentVolumeReclaimPolicy: Retain
+  volumeMode: Filesystem

@@ -154,8 +154,8 @@ data:
     \ validation, Plan event authorization analysis, Intent matching between config changes and approved\
     \ plans, Time window correlation with incident timing, NSO rollback and PE API integration via MCP,\
     \ Two-part compliance logic (Authorization + Timing), 17-case compliance matrix, Root cause analysis\
-    \ with timing categorization\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-southeast-1.amazonaws.com/apj/can-aaipe:specialist-zerotrust-config-guardian-agent-0.1.35\"\
-    ,\n      \"version\": \"0.1.35\",\n      \"updated_at\": \"2026-02-09T00:00:00.000000\"\n    }\n \
+    \ with timing categorization\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:zerotrust_config_guardian-0.7\"\
+    ,\n      \"version\": \"0.7\",\n      \"updated_at\": \"2026-02-09T00:00:00.000000\"\n    }\n \
     \ },\n  \"intent-config-gen\": {\n    \"mra-intent-config-gen\": {\n      \"agent_id\": \"mra-intent-config-gen\"\
     ,\n      \"category\": \"mra\",\n      \"name\": \"Mra Intent Config Gen\",\n      \"capability\"\
     : \"Generates network device configurations from user intent descriptions. Takes natural language\

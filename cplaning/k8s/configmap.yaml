@@ -1,0 +1,50 @@
+apiVersion: v1
+data:
+  ADVISOR_REQUEST_TOPIC: advisor.requests
+  ADVISOR_RESPONSE_TOPIC: advisor.responses
+  ALERT_HORIZON_DAYS: '90'
+  BOM_REQUEST_TOPIC: bom.requests
+  BOM_RESPONSE_TOPIC: bom.responses
+  CNC_BASE_URL: https://10.58.237.6:30603
+  CNC_VERIFY_SSL: 'false'
+  CORRELATION_REQUEST_TOPIC: correlation.requests
+  CORRELATION_RESPONSE_TOPIC: correlation.responses
+  EC_VLLM_API_KEY: ''
+  EC_VLLM_BASE_URL: https://10.172.220.150/dnm/v1
+  EC_VLLM_MODEL: sp-DNM-exp-3-27b-it
+  EC_VLLM_VERIFY_SSL: 'false'
+  FORECAST_REQUEST_TOPIC: forecast.requests
+  FORECAST_RESPONSE_TOPIC: forecast.responses
+  HOME: /tmp
+  IO_AGENT_URL: http://io-agent.cplaning.svc.cluster.local:8080
+  KAFKA_AUTO_OFFSET_RESET: latest
+  KAFKA_BROKER: kafka-service.mcp-server.svc.cluster.local:9092
+  KAFKA_BROKERS: kafka-service.mcp-server.svc.cluster.local:9092
+  KAFKA_CONSUMER_AUTO_OFFSET_RESET: latest
+  KAFKA_CONSUMER_ENABLE_AUTO_COMMIT: 'true'
+  KAFKA_ENABLE_AUTO_COMMIT: 'true'
+  LOG_FORMAT: json
+  LOG_LEVEL: INFO
+  MPLCONFIGDIR: /tmp/matplotlib
+  MRA_SERVICE_ADDR: mra-service.cplaning.svc.cluster.local:50060
+  PREDICTION_FORECAST_HORIZON_DAYS: '180'
+  PREDICTION_LOOKBACK_DAYS: '365'
+  PREDICTION_MINIMUM_DATA_POINTS: '10'
+  RAG_DEFAULT_NAMESPACE: default
+  RAG_DEFAULT_TOP_K: '3'
+  RAG_ENABLE_RERANKING: 'true'
+  RAG_MODEL: ''
+  RAG_SERVICE_URL: http://rag-service-vllm.rag-service.svc.cluster.local
+  RAG_TIMEOUT: '180'
+  REDIS_HOST: redis-service.default.svc.cluster.local
+  REDIS_PORT: '6379'
+  REDIS_URL: redis://redis-service.default.svc.cluster.local:6379/0
+  SIMULATION_REQUEST_TOPIC: simulation.requests
+  SIMULATION_RESPONSE_TOPIC: simulation.responses
+  VM_URL: http://victoriametrics.cplaning.svc.cluster.local:8428
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/part-of: capacity-planning
+  name: capplan-config
+  namespace: cplaning

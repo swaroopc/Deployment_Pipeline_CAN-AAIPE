@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: audit-agent-api
+  name: audit-agent-api
+  namespace: audit-agent
+spec:
+  loadBalancerClass: service.k8s.aws/nlb
+  ports:
+    - name: http
+      nodePort: 30731
+      port: 8801
+      protocol: TCP
+      targetPort: 8801
+    - name: auth
+      nodePort: 31739
+      port: 8001
+      protocol: TCP
+      targetPort: 8001
+  selector:
+    app: audit-agent-api
+  type: NodePort

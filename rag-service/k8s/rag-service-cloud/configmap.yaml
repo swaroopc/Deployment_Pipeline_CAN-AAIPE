@@ -1,0 +1,27 @@
+apiVersion: v1
+data:
+  ACS_HOST: agent-config-service-v377.default.svc.cluster.local
+  ACS_PORT: '8080'
+  CHUNKING_STRATEGY: paragraph
+  CHUNK_OVERLAP: '200'
+  CHUNK_SIZE: '1000'
+  LOG_LEVEL: INFO
+  MINIO_BUCKET: rag-documents
+  MINIO_ENDPOINT: minio-service:9000
+  MINIO_TICKETS_BUCKET: rag-tickets
+  MIN_CHUNK_SIZE: '100'
+  QDRANT_HOST: qdrant-service
+  QDRANT_PORT: '6333'
+  RERANKING_ENABLED: 'true'
+  VLLM_EMBEDDING_MODEL: sp-llama-embed-nemotron-8b
+  VLLM_EMBEDDING_URL: https://10.172.220.150/embed
+  VLLM_LLM_MODEL: sp-DNM-exp-3-27b-it
+  VLLM_LLM_URL: https://10.172.220.150/dnm
+  VLLM_RERANKER_API: score
+  VLLM_RERANKER_MODEL: sp-bge-reranker-v2-m3
+  VLLM_RERANKER_URL: https://10.172.220.150/reranker
+  VLLM_SSL_VERIFY: 'false'
+kind: ConfigMap
+metadata:
+  name: rag-service-cloud-config
+  namespace: rag-service

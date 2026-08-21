@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: qdrant
+  name: qdrant
+  namespace: pisert
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: qdrant
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: qdrant
+    spec:
+      containers:
+        - env:
+            - name: TZ
+              value: Asia/Kolkata
+            - name: QDRANT__SERVICE__GRPC_PORT
+              value: '6334'
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:qdrant-0.1
+          imagePullPolicy: Always
+          livenessProbe:
+            initialDelaySeconds: 30
+            tcpSocket:
+              port: 6333
+            timeoutSeconds: 5
+          name: qdrant
+          ports:
+            - containerPort: 6333
+              name: http
+              protocol: TCP
+            - containerPort: 6334
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            tcpSocket:
+              port: 6333
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: '1'
+              memory: 2Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /qdrant/storage
+              name: qdrant-storage
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - name: qdrant-storage
+          persistentVolumeClaim:
+            claimName: qdrant-data-pvc

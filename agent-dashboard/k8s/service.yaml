@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-dashboard
+  namespace: agent-dashboard
+spec:
+  ports:
+    - nodePort: 32534
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: agent-dashboard
+  type: NodePort

@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: config-drift-backend
+  namespace: config-drift-v3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: config-drift-backend
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: config-drift-backend
+    spec:
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: config-drift-env
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:config-drift-backend-v3.3
+          imagePullPolicy: Always
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - python
+                  - -c
+                  - |
+                    import urllib.request
+                    try:
+                      urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/api/pipeline/shutdown", method="POST"), timeout=10)
+                    except Exception:
+                      pass
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /api/runs
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 15
+          name: backend
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: /api/runs
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 10
+          resources:
+            limits:
+              cpu: '2'
+              memory: 6Gi
+            requests:
+              cpu: 500m
+              memory: 2Gi
+          volumeMounts:
+            - mountPath: /app/config/config.yaml
+              name: app-config
+              readOnly: true
+              subPath: config.yaml
+            - mountPath: /app/config/secrets.yaml
+              name: app-secrets
+              readOnly: true
+              subPath: secrets.yaml
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - configMap:
+            items:
+              - key: config.yaml
+                path: config.yaml
+            name: config-drift-config
+          name: app-config
+        - name: app-secrets
+          secret:
+            items:
+              - key: secrets.yaml
+                path: secrets.yaml
+            secretName: config-drift-secrets

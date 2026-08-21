@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: audit-agent-api
+    component: backend
+  name: audit-agent-api
+  namespace: audit-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audit-agent-api
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: audit-agent-api
+        storage-group: audit-reports
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: storage-group
+                    operator: In
+                    values:
+                      - audit-reports
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: aws-access-key-id
+                  name: audit-agent-secrets
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: aws-secret-access-key
+                  name: audit-agent-secrets
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  key: mongodb-uri
+                  name: audit-agent-secrets
+            - name: NSO_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: nso-username
+                  name: audit-agent-secrets
+            - name: NSO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: nso-password
+                  name: audit-agent-secrets
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: jwt-secret
+                  name: audit-agent-secrets
+          envFrom:
+            - configMapRef:
+                name: audit-agent-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:audit-jio-backend-3.0.7
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /api/health
+              port: 8801
+            initialDelaySeconds: 15
+            periodSeconds: 300
+            timeoutSeconds: 30
+          name: audit-agent-api
+          ports:
+            - containerPort: 8801
+              protocol: TCP
+            - containerPort: 8801
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /api/health
+              port: 8801
+            initialDelaySeconds: 15
+            periodSeconds: 300
+            timeoutSeconds: 30
+          resources:
+            limits:
+              cpu: '2'
+              memory: 4Gi
+            requests:
+              cpu: 600m
+              memory: 2Gi
+          volumeMounts:
+            - mountPath: /app/reports
+              name: audit-storage-volume
+            - mountPath: /app/logs
+              name: audit-logs-volume
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - hostPath:
+            path: /data/audit-reports
+            type: DirectoryOrCreate
+          name: audit-storage-volume
+        - emptyDir: {}
+          name: audit-logs-volume

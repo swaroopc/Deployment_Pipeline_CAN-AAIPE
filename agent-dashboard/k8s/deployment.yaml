@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-dashboard
+  namespace: agent-dashboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-dashboard
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: agent-dashboard
+    spec:
+      containers:
+        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:agent-dashboard-v13
+          imagePullPolicy: IfNotPresent
+          name: dashboard
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      serviceAccountName: agent-dashboard-sa

@@ -1,0 +1,31 @@
+apiVersion: v1
+data:
+  AGENT_ENDPOINT: http://10.58.237.55:31554
+  AWS_DEFAULT_REGION: ap-south-1
+  ENABLE_KAFKA_LOGGING: 'true'
+  LOG_LEVEL: INFO
+  PYTHONUNBUFFERED: '1'
+  TZ: Asia/Kolkata
+  WEBHOOK_TICKET_STATUS_URL: http://ticket-service.ticketing-system.svc.cluster.local:8001/webhook/ticket-status
+kind: ConfigMap
+metadata:
+  name: io-agent-config
+  namespace: can-aaipe
+---
+apiVersion: v1
+data:
+  AGENT_ENDPOINT: http://10.58.237.55:31554
+  AWS_DEFAULT_REGION: ap-south-1
+  ENABLE_KAFKA_LOGGING: 'true'
+  LOG_LEVEL: INFO
+  PYTHONUNBUFFERED: '1'
+  WEBHOOK_TICKET_STATUS_URL: http://assignment-service.ticketing-system.svc.cluster.local:8004/webhook/ticket-status
+kind: ConfigMap
+metadata:
+  labels:
+    app: io-agent
+    component: config
+    owner: rrajeshw
+    version: v4.3.0-complete-functional
+  name: io-agent-v430-complete-functional-config
+  namespace: can-aaipe

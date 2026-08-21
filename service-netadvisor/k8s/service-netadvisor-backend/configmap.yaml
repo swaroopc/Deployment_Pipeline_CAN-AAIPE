@@ -1,0 +1,9 @@
+apiVersion: v1
+data:
+  DGRAPH_URL: http://10.103.205.86:8080
+  VLLM_BASE_URL: https://10.172.220.150/dnm/v1
+  VLLM_MODEL: sp-DNM-exp-3-27b-it
+kind: ConfigMap
+metadata:
+  name: service-netadvisor-config
+  namespace: service-netadvisor

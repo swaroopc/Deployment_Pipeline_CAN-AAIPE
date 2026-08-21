@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: kg-api
+    component: api
+    tier: sandbox
+  name: kg-api
+  namespace: kg-sandbox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kg-api
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: kg-api
+        component: api
+        tier: sandbox
+    spec:
+      containers:
+        - env:
+            - name: DGRAPH_GRPC
+              value: dgraph-alpha.kg-sandbox.svc.cluster.local:9080
+            - name: DGRAPH_HTTP
+              value: http://dgraph-alpha.kg-sandbox.svc.cluster.local:8080
+            - name: DGRAPH_GRPC_SECONDARY
+            - name: DGRAPH_HTTP_SECONDARY
+            - name: KAFKA_ENABLED
+              value: 'true'
+            - name: KAFKA_BROKERS
+              value: kafka-service.mcp-server.svc.cluster.local:9092
+            - name: KAFKA_LOG_TOPIC
+              value: kg-api-logs
+            - name: LOG_LEVEL
+              value: INFO
+            - name: CORS_ORIGINS
+              value: '*'
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-api-sandbox-0.1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          name: kg-api
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+            - containerPort: 50051
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 256Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret

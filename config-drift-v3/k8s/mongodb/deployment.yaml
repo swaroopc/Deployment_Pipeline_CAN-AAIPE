@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: config-drift-mongodb
+  name: config-drift-mongodb
+  namespace: config-drift-v3
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: config-drift-mongodb
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: config-drift-mongodb
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - envFrom:
+            - secretRef:
+                name: config-drift-mongodb-credentials
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mongodb-0.1
+          imagePullPolicy: Always
+          livenessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - db.adminCommand('ping').ok
+            failureThreshold: 5
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: mongodb
+          ports:
+            - containerPort: 27017
+              name: mongodb
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - db.adminCommand('ping').ok
+            failureThreshold: 6
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+          resources:
+            limits:
+              cpu: '2'
+              memory: 8Gi
+            requests:
+              cpu: 500m
+              memory: 1Gi
+          volumeMounts:
+            - mountPath: /data/db
+              name: config-drift-mongodb-storage
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - name: config-drift-mongodb-storage
+          persistentVolumeClaim:
+            claimName: config-drift-mongodb-storage

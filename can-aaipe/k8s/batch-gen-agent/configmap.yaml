@@ -1,0 +1,20 @@
+apiVersion: v1
+data:
+  AGENT_ENVIRONMENT: production
+  AGENT_TYPE: batch_gen
+  KAFKA_BROKER: http://kafka-service.mcp-server.svc.cluster.local:9092
+  KAFKA_REQUEST_TOPIC: batch_gen-agent-requests
+  KAFKA_RESULT_TOPIC: batch-results
+  KG_SERVICE_URL: http://10.58.237.55:32456
+  LLM_PROVIDER: vllm
+  VLLM_API_KEY: dummy
+  VLLM_BASE_URL: http://13.235.226.90:8004/v1
+  VLLM_MAX_TOKENS: '15999'
+  VLLM_MODEL: google/gemma-4-E4B-it
+  VLLM_TEMPERATURE: '0.0'
+kind: ConfigMap
+metadata:
+  labels:
+    app: batch-gen-agent-v2
+  name: batch-gen-agent-config
+  namespace: can-aaipe

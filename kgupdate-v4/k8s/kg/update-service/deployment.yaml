@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: update-service
+    component: api
+    version: v1.0.0
+  name: update-service
+  namespace: kgupdate-v4
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: update-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: update-service
+        component: api
+        version: v1.0.0
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - env:
+            - name: PORT
+              value: '8010'
+          envFrom:
+            - configMapRef:
+                name: update-service-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-update-service-0.1.1
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8010
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 10
+          name: update-service
+          ports:
+            - containerPort: 8010
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8010
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 10
+          resources:
+            limits:
+              cpu: '5'
+              memory: 8Gi
+            requests:
+              cpu: '3'
+              memory: 4Gi
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      serviceAccountName: kgupdate-v4-sa

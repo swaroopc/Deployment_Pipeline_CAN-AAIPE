@@ -1,0 +1,42 @@
+apiVersion: v1
+data:
+  AGENT_TYPE: event_correlator
+  EC_AWS_REGION: ap-southeast-1
+  EC_BEDROCK_MAX_TOKENS: '4096'
+  EC_BEDROCK_MODEL_ID: global.anthropic.claude-haiku-4-5-20251001-v1:0
+  EC_BEDROCK_TEMPERATURE: '0.0'
+  EC_DASHBOARD_PORT: '8888'
+  EC_EXTERNAL_TOPOLOGY_API: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+  EC_FLAG: 'true'
+  EC_ITSM_WEBHOOK_ENABLED: 'true'
+  EC_ITSM_WEBHOOK_URL: http://itsm-gateway.ticketing-system.svc.cluster.local:8002/api/v1/event-correlator/incidents
+  EC_KAFKA_ALARM_ENABLED: 'true'
+  EC_KAFKA_ALARM_GROUP_ID: event-correlator-consumer
+  EC_KAFKA_ALARM_SERVERS: 10.58.237.64:9092,10.58.237.65:9092,10.58.237.66:9092
+  EC_KAFKA_ALARM_TOPIC: alarm
+  EC_KAFKA_AUTO_OFFSET_RESET: latest
+  EC_KAFKA_START_HOURS_AGO: '1'
+  EC_KAFKA_SYSLOG_ENABLED: 'true'
+  EC_KAFKA_SYSLOG_GROUP_ID: event-correlator-syslog-consumer
+  EC_KAFKA_SYSLOG_SERVERS: 10.58.237.64:9092,10.58.237.65:9092,10.58.237.66:9092
+  EC_KAFKA_SYSLOG_TOPIC: syslog-group-job
+  EC_LLM_PROVIDER: vllm
+  EC_POSTGRES_DSN: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/event_correlator
+  EC_REDIS_URL: redis://127.0.0.1:6379/0
+  EC_TIER2_IDLE_TIMEOUT: '30'
+  EC_TIER2_MAX_WINDOW_AGE: '600'
+  EC_TIER2_MIN_EVENTS: '1'
+  EC_TOPOLOGY_API_TIMEOUT: '180'
+  EC_VLLM_BASE_URL: https://10.172.220.150/dnm/v1
+  EC_VLLM_MAX_TOKENS: '15999'
+  EC_VLLM_MODEL: sp-DNM-exp-3-27b-it
+  EC_VLLM_TEMPERATURE: '0.2'
+  ENVIRONMENT: production
+  LOG_LEVEL: INFO
+kind: ConfigMap
+metadata:
+  labels:
+    agent-type: event-correlator
+    app: event-correlator-agent
+  name: event-correlator-config
+  namespace: event-correlator-v1-1

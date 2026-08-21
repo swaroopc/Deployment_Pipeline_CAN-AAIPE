@@ -1,0 +1,125 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  labels:
+    app: ajms
+    component: registry-init
+  name: ajms-registry-init
+  namespace: can-aaipe
+spec:
+  backoffLimit: 6
+  manualSelector: false
+  podReplacementPolicy: TerminatingOrFailed
+  template:
+    metadata:
+      labels:
+        app: ajms
+        component: registry-init
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - command:
+            - python
+            - -c
+            - |
+              import urllib.request
+              import json
+              import time
+              import sys
+
+              AJMS_URL = "http://ajms.can-aaipe.svc.cluster.local:8090/api/v1"
+
+              # Wait for AJMS to be ready
+              print("Waiting for AJMS to be ready...")
+              for i in range(60):
+                  try:
+                      urllib.request.urlopen(f"{AJMS_URL}/health", timeout=5)
+                      break
+                  except Exception as e:
+                      print(f"AJMS not ready yet... ({str(e)})")
+                      time.sleep(5)
+              else:
+                  print("ERROR: AJMS not ready after 5 minutes")
+                  sys.exit(1)
+
+              print("AJMS is ready, replacing registry from ConfigMap...")
+
+              # Load registry from ConfigMap
+              try:
+                  with open("/config/default_registry.json") as f:
+                      registry = json.load(f)
+              except Exception as e:
+                  print(f"ERROR: Failed to load registry file: {e}")
+                  sys.exit(1)
+
+              # Count expected agents
+              expected_count = sum(len(agents) for agents in registry.values())
+              print(f"ConfigMap contains {expected_count} agents")
+
+              # Build and send replace-registry request
+              payload = json.dumps({"registry": registry}).encode()
+              req = urllib.request.Request(
+                  f"{AJMS_URL}/agent-registry/replace-registry",
+                  data=payload,
+                  headers={"Content-Type": "application/json"},
+                  method="POST"
+              )
+
+              try:
+                  resp = urllib.request.urlopen(req, timeout=60)
+                  body = json.loads(resp.read())
+                  print("Replace response:")
+                  print(json.dumps(body, indent=2))
+              except urllib.error.HTTPError as e:
+                  print(f"ERROR: replace-registry returned HTTP {e.code}")
+                  print(e.read().decode())
+                  sys.exit(1)
+              except Exception as e:
+                  print(f"ERROR: API call failed: {e}")
+                  sys.exit(1)
+
+              # Verify agent count
+              try:
+                  resp = urllib.request.urlopen(f"{AJMS_URL}/agent-registry/agents", timeout=10)
+                  final_agents = json.loads(resp.read())
+                  final_count = len(final_agents.get("agents", []))
+              except Exception as e:
+                  print(f"ERROR: Failed to verify agents: {e}")
+                  sys.exit(1)
+
+              print(f"Expected agents: {expected_count}")
+              print(f"Registered agents: {final_count}")
+
+              if final_count != expected_count:
+                  print(f"ERROR: Agent count mismatch! Expected {expected_count} but got {final_count}")
+                  for agent in sorted(final_agents.get("agents", []), key=lambda x: x.get("agent_type", "")):
+                      print(f"  {agent.get('agent_type')}: {agent.get('agent_id')}")
+                  sys.exit(1)
+
+              print(f"SUCCESS: All {final_count} agents registered successfully!")
+              for agent in sorted(final_agents.get("agents", []), key=lambda x: x.get("agent_type", "")):
+                  print(f"  {agent.get('agent_type')}: {agent.get('agent_id')} - {agent.get('image_url')}")
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ajms-1.0.0
+          imagePullPolicy: IfNotPresent
+          name: registry-init
+          resources:
+            limits:
+              cpu: 200m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - mountPath: /config
+              name: config
+      restartPolicy: OnFailure
+      volumes:
+        - configMap:
+            name: ajms-config
+          name: config

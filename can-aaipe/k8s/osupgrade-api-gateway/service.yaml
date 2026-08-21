@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: osupgrade-api-gateway
+  name: osupgrade-api-gateway
+  namespace: can-aaipe
+spec:
+  ports:
+    - name: http
+      nodePort: 32166
+      port: 80
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: osupgrade-api-gateway
+  type: NodePort

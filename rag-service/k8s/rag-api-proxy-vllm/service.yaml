@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-api-proxy-vllm
+  namespace: rag-service
+spec:
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: 80
+  selector:
+    app: rag-api-proxy-vllm
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-api-proxy-vllm-lb
+  namespace: rag-service
+spec:
+  ports:
+    - name: http
+      nodePort: 30393
+      port: 80
+      protocol: TCP
+      targetPort: 80
+  selector:
+    app: rag-api-proxy-vllm
+  type: NodePort

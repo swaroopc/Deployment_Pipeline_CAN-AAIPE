@@ -1,0 +1,11 @@
+**/secret.yaml
+**/secrets.yaml
+**/0?-Secrets.yaml
+**/*-secret.yaml
+**/*-secrets.yaml
+
+PROJECT_INDEX.md
+.DS_Store
+__MACOSX/
+.claude/
+CLAUDE.md

@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: mra-service
+    tier: system
+  name: mra-service
+  namespace: cplaning
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: mra-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: mra-service
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: mra-service
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      containers:
+        - env:
+            - name: SERVICE
+              value: mra_service
+          envFrom:
+            - configMapRef:
+                name: capplan-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:capplan-app-1.8
+          imagePullPolicy: Always
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - import socket; s=socket.socket(); s.settimeout(2); s.connect(('localhost',50060)); s.close()
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          name: mra-service
+          ports:
+            - containerPort: 50060
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - import socket; s=socket.socket(); s.settimeout(2); s.connect(('localhost',50060)); s.close()
+            initialDelaySeconds: 10
+          resources:
+            limits:
+              cpu: '4'
+              memory: 4Gi
+            requests:
+              cpu: '1'
+              memory: 2Gi
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000

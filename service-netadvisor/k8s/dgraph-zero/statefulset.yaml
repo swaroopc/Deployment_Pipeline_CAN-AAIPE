@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dgraph-zero
+  namespace: service-netadvisor
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dgraph-zero
+  serviceName: dgraph-zero
+  template:
+    metadata:
+      labels:
+        app: dgraph-zero
+    spec:
+      containers:
+        - args:
+            - |
+              set -ex
+              dgraph zero --my=$(hostname -f):5080 --replicas=1
+          command:
+            - bash
+            - -c
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-dgraph-v0.1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 6080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          name: dgraph-zero
+          ports:
+            - containerPort: 5080
+              name: grpc
+              protocol: TCP
+            - containerPort: 6080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 6080
+            initialDelaySeconds: 15
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - mountPath: /dgraph
+              name: dgraph-zero-data
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: dgraph-zero-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+        storageClassName: local-storage-sandbox-3

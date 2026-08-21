@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agent-type: toxic-factor
+    app: toxic-factor-api
+  name: toxic-factor-api
+  namespace: toxic-factor
+spec:
+  ports:
+    - name: http
+      port: 8000
+      protocol: TCP
+      targetPort: 8000
+  selector:
+    app: toxic-factor-api
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agent-type: toxic-factor
+    app: toxic-factor-api
+  name: toxic-factor-api-external
+  namespace: toxic-factor
+spec:
+  ports:
+    - name: http
+      nodePort: 31324
+      port: 80
+      protocol: TCP
+      targetPort: 8000
+  selector:
+    app: toxic-factor-api
+  type: NodePort

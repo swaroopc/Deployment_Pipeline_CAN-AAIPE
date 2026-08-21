@@ -1,0 +1,168 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app: isis-etl
+    component: cronjob
+  name: isis-neighbor-etl
+  namespace: default
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: isis-etl
+            component: cronjob
+        spec:
+          containers:
+            - command:
+                - python3
+                - etl_isis_neighbor.py
+              env:
+                - name: MYSQL_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_host
+                      name: isis-etl-secrets
+                - name: MYSQL_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_port
+                      name: isis-etl-secrets
+                - name: MYSQL_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_user
+                      name: isis-etl-secrets
+                - name: MYSQL_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_password
+                      name: isis-etl-secrets
+                - name: MYSQL_DB
+                  value: db_cisco_production
+                - name: PG_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_host
+                      name: isis-etl-secrets
+                - name: PG_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_port
+                      name: isis-etl-secrets
+                - name: PG_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_user
+                      name: isis-etl-secrets
+                - name: PG_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_password
+                      name: isis-etl-secrets
+              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:isis-sync-0.1
+              imagePullPolicy: Always
+              name: isis-etl
+              resources:
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+          imagePullSecrets:
+            - name: ecr-registry-secret
+          restartPolicy: Never
+      ttlSecondsAfterFinished: 3600
+  schedule: 0 7 * * *
+  successfulJobsHistoryLimit: 3
+  suspend: false
+  timeZone: Asia/Kolkata
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app: tbl-sync
+    component: cronjob
+  name: tbl-all-devices-sync
+  namespace: default
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: tbl-sync
+            component: cronjob
+        spec:
+          containers:
+            - env:
+                - name: MYSQL_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_host
+                      name: tbl-sync-secrets
+                - name: MYSQL_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_port
+                      name: tbl-sync-secrets
+                - name: MYSQL_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_user
+                      name: tbl-sync-secrets
+                - name: MYSQL_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: mysql_password
+                      name: tbl-sync-secrets
+                - name: MYSQL_DB
+                  value: db_agileauto
+                - name: PG_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_host
+                      name: tbl-sync-secrets
+                - name: PG_PORT
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_port
+                      name: tbl-sync-secrets
+                - name: PG_USER
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_user
+                      name: tbl-sync-secrets
+                - name: PG_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: pg_password
+                      name: tbl-sync-secrets
+              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:tbl-sync-0.1
+              imagePullPolicy: Always
+              name: tbl-sync
+              resources:
+                limits:
+                  cpu: 300m
+                  memory: 256Mi
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+          imagePullSecrets:
+            - name: ecr-registry-secret
+          restartPolicy: Never
+      ttlSecondsAfterFinished: 3600
+  schedule: 0 2 * * *
+  successfulJobsHistoryLimit: 3
+  suspend: false
+  timeZone: Asia/Kolkata

@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio-console-lb
+  namespace: rag-service
+spec:
+  loadBalancerClass: service.k8s.aws/nlb
+  ports:
+    - name: http
+      nodePort: 32434
+      port: 80
+      protocol: TCP
+      targetPort: 9001
+  selector:
+    app: minio
+    component: object-storage
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: minio
+    component: object-storage
+  name: minio-service
+  namespace: rag-service
+spec:
+  ports:
+    - name: api
+      port: 9000
+      protocol: TCP
+      targetPort: 9000
+    - name: console
+      port: 9001
+      protocol: TCP
+      targetPort: 9001
+  selector:
+    app: minio
+    component: object-storage
+  type: ClusterIP

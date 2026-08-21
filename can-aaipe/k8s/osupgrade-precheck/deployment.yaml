@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: precheck
+    app.kubernetes.io/instance: osupgrade-precheck
+    app.kubernetes.io/name: osupgrade-agent
+    app.kubernetes.io/part-of: os-upgrade
+  name: osupgrade-precheck
+  namespace: can-aaipe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: osupgrade-precheck
+      app.kubernetes.io/name: osupgrade-agent
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: precheck
+        app.kubernetes.io/instance: osupgrade-precheck
+        app.kubernetes.io/name: osupgrade-agent
+        app.kubernetes.io/part-of: os-upgrade
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: OSUPGRADE_AGENT_ID
+              value: precheck
+          envFrom:
+            - configMapRef:
+                name: osupgrade-agent-config
+            - secretRef:
+                name: osupgrade-agent-secrets
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:osupgrade-agents-0.2.10
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 3
+          name: agent
+          ports:
+            - containerPort: 8000
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - emptyDir: {}
+          name: tmp

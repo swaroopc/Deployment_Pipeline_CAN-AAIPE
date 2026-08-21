@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dgraph-zero
+  namespace: service-netadvisor
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: dgraph-zero
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: dgraph-zero
+    spec:
+      containers:
+        - args:
+            - |
+              set -ex
+              dgraph zero --my=$(hostname -f):5080 --replicas=1
+          command:
+            - bash
+            - -c
+          env:
+            - name: DGRAPH_ROLE
+              value: zero
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-dgraph-v0.1
+          imagePullPolicy: Always
+          name: dgraph-zero
+          ports:
+            - containerPort: 5080
+              protocol: TCP
+            - containerPort: 6080
+              protocol: TCP
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+          volumeMounts:
+            - mountPath: /dgraph
+              name: dgraph-zero-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - name: dgraph-zero-data
+          persistentVolumeClaim:
+            claimName: dgraph-zero-pvc

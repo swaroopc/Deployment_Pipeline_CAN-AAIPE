@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agent-type: event-correlator
+    app: event-correlator-frontend-v11
+    component: frontend
+  name: event-correlator-frontend-v11
+  namespace: event-correlator-v1-1
+spec:
+  ports:
+    - name: http
+      nodePort: 30888
+      port: 3000
+      protocol: TCP
+      targetPort: 3000
+  selector:
+    app: event-correlator-frontend-v11
+  type: NodePort

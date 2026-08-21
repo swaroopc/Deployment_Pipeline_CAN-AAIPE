@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-netadvisor-backend
+  namespace: service-netadvisor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-netadvisor-backend
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: service-netadvisor-backend
+    spec:
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: service-netadvisor-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-backend-v0.1
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /api/services
+              port: 8888
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          name: backend
+          ports:
+            - containerPort: 8888
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /api/services
+              port: 8888
+            initialDelaySeconds: 30
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      initContainers:
+        - command:
+            - python3
+            - /app/deploy/load-dgraph-data.py
+            - http://10.103.205.86:8080
+            - /app/Services
+            - /app/Service-degration
+            - /app/backend/schema/schema.dgraph
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-backend-v0.1
+          imagePullPolicy: Always
+          name: load-data

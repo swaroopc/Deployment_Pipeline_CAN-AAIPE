@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: config-drift-pipeline
+  namespace: config-drift-v3
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 2
+      template:
+        spec:
+          containers:
+            - command:
+                - curl
+                - -X
+                - POST
+                - -v
+                - -f
+                - --max-time
+                - '60'
+                - http://config-drift-backend.config-drift-v3.svc.cluster.local:8000/api/pipeline/run
+              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:curl-0.1
+              imagePullPolicy: IfNotPresent
+              name: trigger
+              resources:
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+          imagePullSecrets:
+            - name: ecr-registry-secret
+          restartPolicy: OnFailure
+  schedule: 0 0 */2 * *
+  startingDeadlineSeconds: 600
+  successfulJobsHistoryLimit: 3
+  suspend: false
+  timeZone: Asia/Kolkata

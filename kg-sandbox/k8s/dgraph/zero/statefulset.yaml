@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dgraph-zero
+  namespace: kg-sandbox
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: Parallel
+  replicas: 3
+  selector:
+    matchLabels:
+      app: dgraph-zero
+  serviceName: dgraph-zero
+  template:
+    metadata:
+      labels:
+        app: dgraph-zero
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - crosswork-ai-vm6
+                      - crosswork-ai-vm7
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: dgraph-zero
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      containers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              ORD=$(echo "${POD_NAME}" | awk -F- '{print $NF}')
+              IDX=$((ORD + 1))
+              MY="${POD_NAME}.dgraph-zero.kg-sandbox.svc.cluster.local:5080"
+              if [ "${ORD}" = "0" ]; then
+                exec dgraph zero \
+                  --my=${MY} \
+                  --replicas=3 \
+                  --raft="idx=${IDX}"
+              else
+                exec dgraph zero \
+                  --my=${MY} \
+                  --replicas=3 \
+                  --raft="idx=${IDX}" \
+                  --peer=dgraph-zero-0.dgraph-zero.kg-sandbox.svc.cluster.local:5080
+              fi
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:dgraph-0.1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: zero-http
+            initialDelaySeconds: 30
+            timeoutSeconds: 5
+          name: dgraph-zero
+          ports:
+            - containerPort: 5080
+              name: zero-grpc
+              protocol: TCP
+            - containerPort: 6080
+              name: zero-http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: zero-http
+            initialDelaySeconds: 15
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: '2'
+              memory: 2Gi
+            requests:
+              cpu: '1'
+              memory: 1Gi
+          volumeMounts:
+            - mountPath: /dgraph
+              name: dgraph-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: dgraph-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 10Gi
+        storageClassName: local-storage-sandbox

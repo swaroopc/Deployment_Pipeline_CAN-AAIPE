@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: alarm-forwarder
+    component: service
+    version: v3.0.0
+  name: alarm-forwarder
+  namespace: alarm-manager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alarm-forwarder
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: alarm-forwarder
+        component: service
+        version: v3.0.0
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: aws-access-key-id
+                  name: agent-config-api-keys
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: aws-secret-access-key
+                  name: agent-config-api-keys
+          envFrom:
+            - configMapRef:
+                name: alarm-forwarder-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:alarm-forwarder-0.2
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 10
+          name: alarm-forwarder
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readiness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 10
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /app/data
+              name: data-storage
+            - mountPath: /app/data/destinations.json
+              name: destination-storage
+              subPath: destinations.json
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - name: data-storage
+          persistentVolumeClaim:
+            claimName: alarm-forwarder-data
+        - configMap:
+            name: alarm-forwarder-destinations
+            optional: true
+          name: destination-storage

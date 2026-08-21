@@ -1,0 +1,16 @@
+apiVersion: v1
+data:
+  OSUPGRADE_GATEWAY_KAFKA_BOOTSTRAP_SERVERS: kafka-service.mcp-server.svc.cluster.local:9092
+  OSUPGRADE_GATEWAY_KAFKA_POSTCHECK_TOPIC: os-upgrade.postcheck.request
+  OSUPGRADE_GATEWAY_KAFKA_PRECHECK_TOPIC: os-upgrade.precheck.request
+  OSUPGRADE_GATEWAY_POSTCHECK_AGENT_ENDPOINT_URL: http://osupgrade-postcheck.can-aaipe.svc.cluster.local:8000/webhook/precheck
+  OSUPGRADE_GATEWAY_PRECHECK_AGENT_ENDPOINT_URL: http://osupgrade-precheck.can-aaipe.svc.cluster.local:8000/webhook/precheck
+  OSUPGRADE_GATEWAY_REDIS_KEY_TTL_SECONDS: '3600'
+  OSUPGRADE_GATEWAY_REPLAY_DELAY_SECONDS: '90'
+  OSUPGRADE_GATEWAY_WEBHOOK_TIMEOUT_SECONDS: '900'
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/name: osupgrade-api-gateway
+  name: osupgrade-api-gateway-config
+  namespace: can-aaipe

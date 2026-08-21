@@ -1,0 +1,11 @@
+apiVersion: v1
+data:
+  DISCOVERY_LIMIT: '8000'
+  MONGO_DB: config_drift
+  MONGO_URI: mongodb://admin:mongopassword@mongodb-service.default.svc.cluster.local:27017
+  NSO_VERIFY_SSL: 'false'
+  WORKER_CONCURRENCY: '15'
+kind: ConfigMap
+metadata:
+  name: config-drift-config
+  namespace: config-drift

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: alarm-forwarder
+  name: alarm-forwarder
+  namespace: alarm-manager
+spec:
+  ports:
+    - name: http
+      nodePort: 32286
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: alarm-forwarder
+  type: NodePort

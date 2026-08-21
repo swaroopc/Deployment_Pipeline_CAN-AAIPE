@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pca-mock-app
+  namespace: pca
+spec:
+  ports:
+    - nodePort: 30810
+      port: 8000
+      protocol: TCP
+      targetPort: 8000
+  selector:
+    app: pca-mock-app
+  type: NodePort

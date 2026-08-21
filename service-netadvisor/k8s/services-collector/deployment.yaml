@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: services-collector
+    component: data-loader
+    environment: production
+  name: services-collector
+  namespace: service-netadvisor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: services-collector
+      component: data-loader
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: services-collector
+        component: data-loader
+        environment: production
+    spec:
+      containers:
+        - args:
+            - -c
+            - |
+              echo "Starting pipeline..."
+              python3 /app/pipeline.py
+              EXIT_CODE=$?
+              echo "Pipeline completed with exit code: $EXIT_CODE"
+              echo "Sleeping indefinitely to keep pod alive for debugging..."
+              echo "To re-run pipeline, exec into pod and run: python3 /app/pipeline.py"
+              sleep infinity
+          command:
+            - /bin/bash
+          env:
+            - name: DGRAPH_URL
+              value: http://dgraph-alpha.service-netadvisor.svc.cluster.local:8080
+            - name: CNC_BASE_URL
+              value: https://10.58.237.6:30603
+            - name: CNC_USERNAME
+              value: cnc-oper
+            - name: CNC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: cnc-credentials
+            - name: CNC_SERVICE_URL
+              value: https://cw.domain.com/app-dashboard
+            - name: CNC_JSON_PATH
+              value: /data/CNC_Services.json
+            - name: SCHEMA_PATH
+              value: /schema/cnc_schema.dgraph
+            - name: SKIP_COLLECTION
+              value: 'false'
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:services-collector-0.3
+          imagePullPolicy: Always
+          name: pipeline
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 500m
+              memory: 512Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret

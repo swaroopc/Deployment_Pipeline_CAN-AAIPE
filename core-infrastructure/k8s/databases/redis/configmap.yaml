@@ -1,0 +1,11 @@
+apiVersion: v1
+data:
+  redis.conf: |
+    maxmemory 1gb
+    maxmemory-policy allkeys-lru
+    appendonly yes
+    appendfsync everysec
+kind: ConfigMap
+metadata:
+  name: redis-config
+  namespace: default

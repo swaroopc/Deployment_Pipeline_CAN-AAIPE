@@ -1,0 +1,68 @@
+apiVersion: v1
+data:
+  ACS_HOST: agent-config-service.default.svc.cluster.local
+  ACS_PORT: '8080'
+  CRONJOB_NAME: kgupdate-sync-test
+  DGRAPH_ALPHA_HOST: dgraph-alpha
+  DGRAPH_ALPHA_HOSTS: dgraph-alpha:9080
+  DGRAPH_ALPHA_PORT: '9080'
+  K8S_NAMESPACE: kgupdate-v4
+  KUBERNETES_NAMESPACE: kgupdate-v4
+  LOG_LEVEL: INFO
+  PORT: '8010'
+  PYTHONUNBUFFERED: '1'
+  SYNC_CONFIG_STREAMING: 'true'
+  SYNC_CONFIG_WORKER_COUNT: '4'
+kind: ConfigMap
+metadata:
+  labels:
+    app: update-service
+  name: update-service-config
+  namespace: kgupdate-v4
+---
+apiVersion: v1
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name localhost;
+
+        root /usr/share/nginx/html;
+        index index.html;
+
+        # Use Kubernetes CoreDNS ClusterIP for dynamic upstream resolution
+        # Verify with: kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}'
+        resolver 10.96.0.10 valid=10s ipv6=off;
+        resolver_timeout 5s;
+
+        # Enable gzip compression
+        gzip on;
+        gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+        # Proxy API requests to the update-service
+        location /api/ {
+            set $backend "update-service.kgupdate-v4.svc.cluster.local";
+            proxy_pass http://$backend:8010;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+        }
+
+        # Proxy health check endpoints
+        location /health/ {
+            set $backend "update-service.kgupdate-v4.svc.cluster.local";
+            proxy_pass http://$backend:8010;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+        }
+
+        # Serve the UI
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    }
+kind: ConfigMap
+metadata:
+  name: update-service-nginx-config
+  namespace: kgupdate-v4

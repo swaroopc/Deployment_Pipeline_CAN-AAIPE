@@ -1,0 +1,17 @@
+apiVersion: v1
+data:
+  app-name: CNC Services NetAdvisor
+  app-version: '1.0'
+  backend-url: http://<NODE_IP>:30003
+  dgraph-host: dgraph-alpha
+  dgraph-port: '8080'
+  features: |
+    - Service Dashboard with health monitoring
+    - Service Topology Visualization
+    - L2-L3 Stitching Visualization (HDFC)
+    - Ask AI Chatbot for natural language queries
+  frontend-url: http://<NODE_IP>:30082
+kind: ConfigMap
+metadata:
+  name: cnc-app-config
+  namespace: service-netadvisor

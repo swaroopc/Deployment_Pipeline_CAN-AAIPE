@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: dgraph-zero
+  name: dgraph-zero
+  namespace: kg-sandbox
+spec:
+  ports:
+    - name: zero-grpc
+      port: 5080
+      protocol: TCP
+      targetPort: 5080
+    - name: zero-http
+      port: 6080
+      protocol: TCP
+      targetPort: 6080
+  publishNotReadyAddresses: true
+  selector:
+    app: dgraph-zero
+  type: ClusterIP

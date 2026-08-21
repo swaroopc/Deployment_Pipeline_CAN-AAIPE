@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/instance: pems-mcp-server
+    app.kubernetes.io/managed-by: kubectl
+    app.kubernetes.io/name: pems-mcp-server
+    app.kubernetes.io/part-of: mcp-server-service
+    app.kubernetes.io/version: v2.1.2
+  name: pems-mcp-server
+  namespace: mcp-server
+spec:
+  ports:
+    - name: http
+      nodePort: 31907
+      port: 5002
+      protocol: TCP
+      targetPort: 5000
+  selector:
+    app: pems-mcp-server
+    component: mcp-server
+  type: NodePort

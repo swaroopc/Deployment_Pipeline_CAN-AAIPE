@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: kgupdate-v4-ui
+    component: ui
+  name: kgupdate-v4-ui
+  namespace: kgupdate-v4
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kgupdate-v4-ui
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: kgupdate-v4-ui
+        component: ui
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-topology-ui-0.1
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          name: nginx-ui
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            initialDelaySeconds: 5
+          resources:
+            limits:
+              cpu: 200m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          volumeMounts:
+            - mountPath: /etc/nginx/conf.d
+              name: nginx-config
+            - mountPath: /run
+              name: nginx-run
+            - mountPath: /var/cache/nginx
+              name: nginx-cache
+            - mountPath: /tmp
+              name: nginx-tmp
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - configMap:
+            name: kgupdate-v4-nginx-config
+          name: nginx-config
+        - emptyDir: {}
+          name: nginx-run
+        - emptyDir: {}
+          name: nginx-cache
+        - emptyDir: {}
+          name: nginx-tmp

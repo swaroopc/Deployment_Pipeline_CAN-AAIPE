@@ -1,0 +1,1002 @@
+apiVersion: v1
+data:
+  network_schema_complete.dql: |
+    # =============================================================================
+    # Network Topology Schema - Dgraph DQL (COMPLETE)
+    # =============================================================================
+    # Design principles:
+    #   1. Every cross-entity reference is a uid edge, never a string ID
+    #   2. Each relationship is modeled ONCE - reverse side via ~predicate
+    #   3. Point-to-point links only (single uid endpoints, not lists)
+    #   4. Protocol adjacencies are first-class nodes, not link attributes
+    #   5. BGP adjacencies attach to devices; IGP/BFD/LDP attach to links
+    #   6. Current + recent history via valid_from/valid_to + event log
+    # =============================================================================
+
+
+    # =============================================================================
+    # SYNC / VERSIONING (shared predicates across all types)
+    # =============================================================================
+    <sync.id>:                          string   @index(exact) .
+    <sync.date>:                        datetime @index(hour) .
+
+
+    # =============================================================================
+    # SITE  (physical location — first-class node)
+    # =============================================================================
+    <site.id>:                          string   @index(exact) @upsert .
+    <site.name>:                        string   @index(exact, fulltext) .
+    <site.location>:                    string   @index(exact, term) .
+    <site.address>:                     string   @index(term) .
+    <site.city>:                        string   @index(exact) .
+    <site.region>:                      string   @index(exact) .
+    <site.country>:                     string   @index(exact) .
+    <site.latitude>:                    float    @index(float) .
+    <site.longitude>:                   float    @index(float) .
+    <site.pops>:                        [uid]    @reverse .    # Site -> [POP]
+
+    type <Site> {
+        site.id
+        site.name
+        site.location
+        site.address
+        site.city
+        site.region
+        site.country
+        site.latitude
+        site.longitude
+        site.pops
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # POP  (Point of Presence — multiple POPs per Site)
+    # =============================================================================
+    <pop.id>:                           string   @index(exact) @upsert .
+    <pop.name>:                         string   @index(exact, fulltext) .
+    <pop.site>:                         uid      @reverse .    # POP -> Site
+    <pop.devices>:                      [uid]    @reverse .    # POP -> [Device]
+
+    type <POP> {
+        pop.id
+        pop.name
+        pop.site
+        pop.devices
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # AUTONOMOUS SYSTEM  (first-class node for BGP peering analysis)
+    # =============================================================================
+    <as.number>:                        int      @index(int) @upsert .
+    <as.name>:                          string   @index(exact, fulltext) .
+    <as.type>:                          string   @index(exact) .    # "internal" | "customer" | "transit" | "peer"
+    <as.description>:                   string   @index(term) .
+    <as.devices>:                       [uid]    @reverse .    # AS -> [Device]
+
+    type <AutonomousSystem> {
+        as.number
+        as.name
+        as.type
+        as.description
+        as.devices
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # DEVICE
+    # =============================================================================
+    <device.id>:                        string   @index(exact) @upsert .
+    <device.hostname>:                  string   @index(exact, fulltext) @upsert .
+    <device.mgmt_ip>:                   string   @index(exact) .
+    <device.vendor>:                    string   @index(exact) .
+    <device.model>:                     string   @index(exact, term) .
+    <device.serial_number>:             string   @index(exact) .
+    <device.software_type>:             string   @index(exact) .
+    <device.software_version>:          string   @index(exact, trigram) .
+    <device.os_family>:                 string   @index(exact) .      # "IOS-XR" | "IOS-XE" | "NX-OS" | "JunOS"
+    <device.product_family>:            string   @index(exact, term) .
+    <device.device_role>:               string   @index(exact) .      # "PE" | "P" | "RR" | "CE" | "ASBR"
+    <device.device_type>:               string   @index(exact) .
+    <device.capabilities>:              [string] @index(exact) .
+    <device.chassis_id>:                string   @index(exact) .       # LLDP chassis ID
+
+    # Inventory / lifecycle
+    <device.uptime_seconds>:            int      @index(int) .
+    <device.last_reboot>:               datetime @index(hour) .
+    <device.last_reboot_reason>:        string   @index(exact) .       # "power-loss"/"reload"/"crash"/etc
+    <device.cpu_count>:                 int      @index(int) .
+    <device.total_memory_mb>:           int      @index(int) .
+    <device.license_info>:              string .
+    <device.contract_expiry>:           datetime @index(year) .
+    <device.timezone>:                  string   @index(exact) .
+
+    # BGP-related
+    <device.asn>:                       int      @index(int) .
+    <device.loopback_ipv4>:             string   @index(exact) .
+    <device.loopback_ipv6>:             string   @index(exact) .
+
+    # Location
+    <device.location>:                  string   @index(exact, term) .
+    <device.site_id>:                   string   @index(exact) .       # legacy string (kept for compat)
+    <device.region>:                    string   @index(exact) .
+    <device.latitude>:                  float    @index(float) .
+    <device.longitude>:                 float    @index(float) .
+    <device.site>:                      uid      @reverse .             # Device -> Site
+    <device.pop>:                       uid      @reverse .             # Device -> POP
+
+    # === JIO-specific ===
+    <device.router_type>:               string   @index(exact) .       # "ag1"|"ag2"|"ag3"|"css"|"eas"|"sar"|"icr"
+    <device.r4g_state>:                 string   @index(exact) .       # Indian state: "Goa"|"Haryana"|...
+    <device.master_device>:             uid      @reverse .             # Device -> master/parent Device
+
+    # Operational
+    <device.device_status>:             string   @index(exact) .
+    <device.operational_state>:         string   @index(exact) .
+    <device.reachability_state>:        string   @index(exact) .
+
+    # Router IDs (lists because IPv4 + IPv6 both possible)
+    <device.router_id>:                 [string] @index(exact) .
+    <device.ipv6_router_id>:            [string] @index(exact) .
+
+    # Relationships (canonical direction — reverse via ~)
+    <device.interfaces>:                [uid]    @reverse .    # Device -> [Interface]
+    <device.owned_by>:                  uid      @reverse .    # Device -> Customer
+    <device.autonomous_system>:         uid      @reverse .    # Device -> AS
+    <device.configs>:                   [uid]    @reverse .    # Device -> [DeviceConfig] history
+    <device.utilization_current>:       uid      @reverse .    # Device -> DeviceUtilization (snapshot)
+    <device.utilization_samples>:       [uid]    @reverse .    # Device -> [UtilizationSample] time-series
+    <device.bgp_adjacencies>:           [uid]    @reverse .    # Device -> [Adjacency] (BGP only)
+    <device.sr_policies>:               [uid]    @reverse .    # Device -> [SRPolicy] headended here
+    <device.lsps_headend>:              [uid]    @reverse .    # Device -> [LSP] originating here
+    <device.lsps_tailend>:              [uid]    @reverse .    # Device -> [LSP] terminating here
+    <device.alarms>:                    [uid]    @reverse .    # Device -> [Alarm]
+
+    # Derivable/denormalized (kept for query speed)
+    <device.protocols>:                 [string] @index(exact) .       # ["isis","bgp","ospf",...]
+    <device.adjacency_count_current>:   int      @index(int) .         # current adjacencies up
+
+    # === IS-IS (node level) ===
+    <device.isis_system_id>:            string   @index(exact) .
+    <device.isis_area>:                 string   @index(exact) .
+    <device.isis_level>:                string   @index(exact) .
+
+    # === SR-MPLS (node level) ===
+    <device.srgb_lower>:                int      @index(int) .
+    <device.srgb_upper>:                int      @index(int) .
+    <device.srlb_lower>:                int      @index(int) .
+    <device.srlb_upper>:                int      @index(int) .
+    <device.msd>:                       int .
+    <device.node_sid>:                  int      @index(int) .
+
+    # === SRv6 (node level) ===
+    <device.srv6_node_sid>:             string   @index(exact) .
+    <device.srv6_endpoint_behavior>:    string .
+    <device.srv6_lb_length>:            int .
+    <device.srv6_ln_length>:            int .
+    <device.srv6_func_length>:          int .
+    <device.srv6_arg_length>:           int .
+
+    # === Flex-Algo ===
+    <device.flex_algo_participated>:    [int]    @index(int) .
+    <device.flex_algo_definitions>:     string .
+
+    type <Device> {
+        device.id
+        device.hostname
+        device.mgmt_ip
+        device.vendor
+        device.model
+        device.serial_number
+        device.software_type
+        device.software_version
+        device.os_family
+        device.product_family
+        device.device_role
+        device.device_type
+        device.capabilities
+        device.chassis_id
+        device.uptime_seconds
+        device.last_reboot
+        device.last_reboot_reason
+        device.cpu_count
+        device.total_memory_mb
+        device.license_info
+        device.contract_expiry
+        device.timezone
+        device.asn
+        device.loopback_ipv4
+        device.loopback_ipv6
+        device.location
+        device.site_id
+        device.region
+        device.latitude
+        device.longitude
+        device.site
+        device.pop
+        device.device_status
+        device.operational_state
+        device.reachability_state
+        device.router_id
+        device.ipv6_router_id
+        device.interfaces
+        device.owned_by
+        device.autonomous_system
+        device.configs
+        device.utilization_current
+        device.utilization_samples
+        device.bgp_adjacencies
+        device.sr_policies
+        device.lsps_headend
+        device.lsps_tailend
+        device.alarms
+        device.protocols
+        device.adjacency_count_current
+        device.isis_system_id
+        device.isis_area
+        device.isis_level
+        device.srgb_lower
+        device.srgb_upper
+        device.srlb_lower
+        device.srlb_upper
+        device.msd
+        device.node_sid
+        device.srv6_node_sid
+        device.srv6_endpoint_behavior
+        device.srv6_lb_length
+        device.srv6_ln_length
+        device.srv6_func_length
+        device.srv6_arg_length
+        device.flex_algo_participated
+        device.flex_algo_definitions
+        device.router_type
+        device.r4g_state
+        device.master_device
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # INTERFACE
+    # =============================================================================
+    <interface.id>:                     string   @index(exact) @upsert .
+    <interface.name>:                   string   @index(exact, fulltext) .
+    <interface.description>:            string   @index(fulltext, term) .
+    <interface.type>:                   string   @index(exact) .
+    <interface.speed_mbps>:             int      @index(int) .
+    <interface.mtu>:                    int      @index(int) .
+    <interface.mac_address>:            string   @index(exact) .
+    <interface.admin_status>:           string   @index(exact) .
+    <interface.operational_status>:     string   @index(exact) .
+    <interface.duplex>:                 string   @index(exact) .       # "full"/"half"/"auto"
+    <interface.encapsulation>:          string   @index(exact, term) .
+    <interface.ipv4_addresses>:         [string] @index(exact) .
+    <interface.ipv6_addresses>:         [string] @index(exact) .
+    <interface.subnet_mask>:            string   @index(exact) .
+    <interface.vlan_config>:            string   @index(exact, term) .
+    <interface.last_flapped>:           datetime @index(hour) .
+    <interface.counters_reset_at>:      datetime @index(hour) .
+
+    # LAG / sub-interface hierarchy
+    <interface.lag_parent>:             uid      @reverse .    # child -> bundle
+    <interface.lag_members>:            [uid]    @reverse .    # bundle -> [children]
+    <interface.parent_interface>:       uid      @reverse .    # sub-if -> main
+    <interface.sub_interfaces>:         [uid]    @reverse .    # main -> [sub-ifs]
+
+    # Optics / transceiver
+    <interface.optics_type>:            string   @index(exact) .       # SFP/QSFP type
+    <interface.optics_serial>:          string   @index(exact) .
+    <interface.tx_power_dbm>:           float    @index(float) .
+    <interface.rx_power_dbm>:           float    @index(float) .
+
+    # Relationships
+    <interface.carries_services>:       [uid]    @reverse .
+    <interface.utilization_2h>:         uid      @reverse .
+    <interface.utilization_12h>:        uid      @reverse .
+    <interface.utilization_24h>:        uid      @reverse .
+    <interface.utilization_samples>:    [uid]    @reverse .
+    <interface.alarms>:                 [uid]    @reverse .
+    <interface.lldp_neighbors>:         [uid]    @reverse .    # Interface -> [LLDPNeighbor]
+
+    # === IS-IS (interface level) ===
+    <interface.isis_level>:             string   @index(exact) .
+    <interface.isis_metric>:            int      @index(int) .
+
+    # === SR-MPLS (interface level) ===
+    <interface.adj_sid>:                int .
+
+    # === SRv6 (interface level) ===
+    <interface.srv6_adj_sid>:           string .
+
+    type <Interface> {
+        interface.id
+        interface.name
+        interface.description
+        interface.type
+        interface.speed_mbps
+        interface.mtu
+        interface.mac_address
+        interface.admin_status
+        interface.operational_status
+        interface.duplex
+        interface.encapsulation
+        interface.ipv4_addresses
+        interface.ipv6_addresses
+        interface.subnet_mask
+        interface.vlan_config
+        interface.last_flapped
+        interface.counters_reset_at
+        interface.lag_parent
+        interface.lag_members
+        interface.parent_interface
+        interface.sub_interfaces
+        interface.optics_type
+        interface.optics_serial
+        interface.tx_power_dbm
+        interface.rx_power_dbm
+        interface.carries_services
+        interface.utilization_2h
+        interface.utilization_12h
+        interface.utilization_24h
+        interface.utilization_samples
+        interface.alarms
+        interface.lldp_neighbors
+        interface.isis_level
+        interface.isis_metric
+        interface.adj_sid
+        interface.srv6_adj_sid
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # LINK  (physical/L2 connection between two interfaces on two devices)
+    # =============================================================================
+    <link.id>:                          string   @index(exact) @upsert .
+    <link.name>:                        string   @index(term) .
+    <link.source_interface>:            uid      @reverse .
+    <link.dest_interface>:              uid      @reverse .
+    <link.link_type>:                   string   @index(exact) .
+    <link.bidirectional>:               bool     @index(bool) .
+    <link.max_bandwidth_kbps>:          int      @index(int) .
+    <link.administrative_group>:        int      @index(int) .
+    <link.domain_id>:                   string   @index(exact) .
+
+    # Physical layer
+    <link.media_type>:                  string   @index(exact) .       # "fiber"/"copper"/"wireless"
+    <link.fiber_length_km>:             float    @index(float) .
+    <link.mtu>:                         int      @index(int) .
+
+    # Traffic Engineering metrics
+    <link.igp_metric>:                  int      @index(int) .
+    <link.te_metric>:                   int      @index(int) .
+    <link.delay_metric>:                int      @index(int) .
+    <link.min_delay_us>:                int      @index(int) .
+    <link.max_delay_us>:                int      @index(int) .
+    <link.avg_delay_us>:                int      @index(int) .
+    <link.jitter_us>:                   int      @index(int) .
+    <link.loss_ratio>:                  float    @index(float) .
+
+    # Bandwidth reservation (RSVP-TE)
+    <link.reservable_bandwidth_kbps>:   int      @index(int) .
+    <link.unreserved_bandwidth_kbps>:   [int]    .        # 8 values (per priority)
+
+    # Shared risk / affinity
+    <link.srlg_values>:                 [int]    @index(int) .
+    <link.affinity_bits>:               int      @index(int) .
+    <link.extended_affinity>:           [int]    @index(int) .
+    <link.protection_type>:             string   @index(exact) .       # "unprotected"/"link"/"node"/"1+1"
+
+    # Flex-Algo
+    <link.flex_algo_admin_group>:       string .
+    <link.flex_algo_min_delay>:         int      @index(int) .
+
+    # All protocol adjacencies that run on this link
+    <link.adjacencies>:                 [uid]    @reverse .
+    <link.alarms>:                      [uid]    @reverse .
+
+    type <Link> {
+        link.id
+        link.name
+        link.source_interface
+        link.dest_interface
+        link.link_type
+        link.bidirectional
+        link.max_bandwidth_kbps
+        link.administrative_group
+        link.domain_id
+        link.media_type
+        link.fiber_length_km
+        link.mtu
+        link.igp_metric
+        link.te_metric
+        link.delay_metric
+        link.min_delay_us
+        link.max_delay_us
+        link.avg_delay_us
+        link.jitter_us
+        link.loss_ratio
+        link.reservable_bandwidth_kbps
+        link.unreserved_bandwidth_kbps
+        link.srlg_values
+        link.affinity_bits
+        link.extended_affinity
+        link.protection_type
+        link.flex_algo_admin_group
+        link.flex_algo_min_delay
+        link.adjacencies
+        link.alarms
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # ADJACENCY  (unified protocol neighbor node)
+    # =============================================================================
+    <adj.id>:                           string   @index(exact) @upsert .
+    <adj.protocol>:                     string   @index(exact) .       # "isis"/"ospf"/"ldp"/"bfd"/"bgp"
+    <adj.state>:                        string   @index(exact) .
+    <adj.local_interface>:              uid      @reverse .
+    <adj.remote_interface>:             uid      @reverse .
+    <adj.local_device>:                 uid      @reverse .
+    <adj.remote_device>:                uid      @reverse .
+    <adj.uptime_seconds>:               int      @index(int) .
+    <adj.last_state_change>:            datetime @index(hour) .
+    <adj.valid_from>:                   datetime @index(hour) .
+    <adj.valid_to>:                     datetime @index(hour) .
+    <adj.is_current>:                   bool     @index(bool) .
+    <adj.events>:                       [uid]    @reverse .
+    <adj.alarms>:                       [uid]    @reverse .
+
+    # --- IS-IS ---
+    <adj.isis_level>:                   string   @index(exact) .
+    <adj.isis_metric>:                  int      @index(int) .
+    <adj.isis_neighbor_sysid>:          string   @index(exact) .
+    <adj.isis_hello_interval>:          int .
+    <adj.isis_hold_time>:               int .
+    <adj.isis_adj_sid>:                 int .
+    <adj.isis_srv6_adj_sid>:            string .
+
+    # --- OSPF ---
+    <adj.ospf_area>:                    string   @index(exact) .
+    <adj.ospf_router_id>:               string   @index(exact) .
+    <adj.ospf_dead_interval>:           int .
+    <adj.ospf_hello_interval>:          int .
+
+    # --- LDP ---
+    <adj.ldp_label_space>:              string .
+    <adj.ldp_session_id>:               string   @index(exact) .
+    <adj.ldp_peer_ip>:                  string   @index(exact) .
+
+    # --- BFD ---
+    <adj.bfd_interval_ms>:              int .
+    <adj.bfd_multiplier>:               int .
+    <adj.bfd_detect_time_ms>:           int      @index(int) .
+    <adj.bfd_local_disc>:               int .
+    <adj.bfd_remote_disc>:              int .
+    <adj.bfd_mode>:                     string   @index(exact) .
+
+    # --- BGP ---
+    <adj.bgp_local_as>:                 int      @index(int) .
+    <adj.bgp_remote_as>:                int      @index(int) .
+    <adj.bgp_peer_ip>:                  string   @index(exact) .
+    <adj.bgp_peer_type>:                string   @index(exact) .       # "ibgp"/"ebgp"
+    <adj.bgp_address_families>:         [string] @index(exact) .
+    <adj.bgp_prefixes_received>:        int      @index(int) .
+    <adj.bgp_prefixes_sent>:            int      @index(int) .
+
+    type <Adjacency> {
+        adj.id
+        adj.protocol
+        adj.state
+        adj.local_interface
+        adj.remote_interface
+        adj.local_device
+        adj.remote_device
+        adj.uptime_seconds
+        adj.last_state_change
+        adj.valid_from
+        adj.valid_to
+        adj.is_current
+        adj.events
+        adj.alarms
+        adj.isis_level
+        adj.isis_metric
+        adj.isis_neighbor_sysid
+        adj.isis_hello_interval
+        adj.isis_hold_time
+        adj.isis_adj_sid
+        adj.isis_srv6_adj_sid
+        adj.ospf_area
+        adj.ospf_router_id
+        adj.ospf_dead_interval
+        adj.ospf_hello_interval
+        adj.ldp_label_space
+        adj.ldp_session_id
+        adj.ldp_peer_ip
+        adj.bfd_interval_ms
+        adj.bfd_multiplier
+        adj.bfd_detect_time_ms
+        adj.bfd_local_disc
+        adj.bfd_remote_disc
+        adj.bfd_mode
+        adj.bgp_local_as
+        adj.bgp_remote_as
+        adj.bgp_peer_ip
+        adj.bgp_peer_type
+        adj.bgp_address_families
+        adj.bgp_prefixes_received
+        adj.bgp_prefixes_sent
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # ADJACENCY EVENT (flap/state-change log)
+    # =============================================================================
+    <adj_event.id>:                     string   @index(exact) @upsert .
+    <adj_event.timestamp>:              datetime @index(hour) .
+    <adj_event.from_state>:             string   @index(exact) .
+    <adj_event.to_state>:               string   @index(exact) .
+    <adj_event.reason>:                 string   @index(term) .
+    <adj_event.adjacency>:              uid      @reverse .
+
+    type <AdjacencyEvent> {
+        adj_event.id
+        adj_event.timestamp
+        adj_event.from_state
+        adj_event.to_state
+        adj_event.reason
+        adj_event.adjacency
+    }
+
+
+    # =============================================================================
+    # SR POLICY  (Segment Routing Traffic Engineering)
+    # =============================================================================
+    <sr_policy.id>:                     string   @index(exact) @upsert .
+    <sr_policy.name>:                   string   @index(exact, fulltext) .
+    <sr_policy.headend>:                uid      @reverse .
+    <sr_policy.endpoint_ip>:            string   @index(exact) .
+    <sr_policy.endpoint_device>:        uid      @reverse .
+    <sr_policy.color>:                  int      @index(int) .
+    <sr_policy.binding_sid>:            int      @index(int) .
+    <sr_policy.state>:                  string   @index(exact) .       # "up"/"down"
+    <sr_policy.admin_state>:            string   @index(exact) .       # "enabled"/"disabled"
+    <sr_policy.preference>:             int      @index(int) .
+    <sr_policy.segment_lists>:          [string] .                      # serialized label stacks
+    <sr_policy.policy_type>:            string   @index(exact) .       # "dynamic"/"explicit"
+    <sr_policy.constraints>:            string .                        # JSON constraints
+    <sr_policy.alarms>:                 [uid]    @reverse .
+
+    type <SRPolicy> {
+        sr_policy.id
+        sr_policy.name
+        sr_policy.headend
+        sr_policy.endpoint_ip
+        sr_policy.endpoint_device
+        sr_policy.color
+        sr_policy.binding_sid
+        sr_policy.state
+        sr_policy.admin_state
+        sr_policy.preference
+        sr_policy.segment_lists
+        sr_policy.policy_type
+        sr_policy.constraints
+        sr_policy.alarms
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # RSVP-TE LSP
+    # =============================================================================
+    <lsp.id>:                           string   @index(exact) @upsert .
+    <lsp.name>:                         string   @index(exact, fulltext) .
+    <lsp.headend>:                      uid      @reverse .
+    <lsp.tailend>:                      uid      @reverse .
+    <lsp.state>:                        string   @index(exact) .
+    <lsp.bandwidth_kbps>:               int      @index(int) .
+    <lsp.ero>:                          [string] .                      # Explicit Route Object
+    <lsp.rro>:                          [string] .                      # Record Route Object
+    <lsp.setup_priority>:               int      @index(int) .
+    <lsp.hold_priority>:                int      @index(int) .
+    <lsp.alarms>:                       [uid]    @reverse .
+
+    type <LSP> {
+        lsp.id
+        lsp.name
+        lsp.headend
+        lsp.tailend
+        lsp.state
+        lsp.bandwidth_kbps
+        lsp.ero
+        lsp.rro
+        lsp.setup_priority
+        lsp.hold_priority
+        lsp.alarms
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # ALARM
+    # =============================================================================
+    <alarm.id>:                         string   @index(exact) @upsert .
+    <alarm.severity>:                   string   @index(exact) .       # "critical"/"major"/"minor"/"warning"/"info"
+    <alarm.type>:                       string   @index(exact) .       # "link-down"/"temp-high"/"bfd-down"/etc
+    <alarm.description>:                string   @index(fulltext, term) .
+    <alarm.raised_at>:                  datetime @index(hour) .
+    <alarm.cleared_at>:                 datetime @index(hour) .
+    <alarm.is_active>:                  bool     @index(bool) .
+    <alarm.device>:                     uid      @reverse .
+    <alarm.interface>:                  uid      @reverse .
+    <alarm.link>:                       uid      @reverse .
+    <alarm.adjacency>:                  uid      @reverse .
+    <alarm.sr_policy>:                  uid      @reverse .
+    <alarm.lsp>:                        uid      @reverse .
+    <alarm.acknowledged_by>:            string   @index(exact) .
+    <alarm.acknowledged_at>:            datetime @index(hour) .
+
+    type <Alarm> {
+        alarm.id
+        alarm.severity
+        alarm.type
+        alarm.description
+        alarm.raised_at
+        alarm.cleared_at
+        alarm.is_active
+        alarm.device
+        alarm.interface
+        alarm.link
+        alarm.adjacency
+        alarm.sr_policy
+        alarm.lsp
+        alarm.acknowledged_by
+        alarm.acknowledged_at
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # LLDP NEIGHBOR  (discovery data — separate from routed adjacencies)
+    # =============================================================================
+    <lldp.id>:                          string   @index(exact) @upsert .
+    <lldp.local_interface>:             uid      @reverse .
+    <lldp.remote_chassis_id>:           string   @index(exact) .
+    <lldp.remote_port_id>:              string   @index(exact) .
+    <lldp.remote_system_name>:          string   @index(exact) .
+    <lldp.remote_system_desc>:          string   @index(fulltext) .
+    <lldp.remote_mgmt_ip>:              string   @index(exact) .
+    <lldp.discovered_at>:               datetime @index(hour) .
+    <lldp.last_seen>:                   datetime @index(hour) .
+
+    type <LLDPNeighbor> {
+        lldp.id
+        lldp.local_interface
+        lldp.remote_chassis_id
+        lldp.remote_port_id
+        lldp.remote_system_name
+        lldp.remote_system_desc
+        lldp.remote_mgmt_ip
+        lldp.discovered_at
+        lldp.last_seen
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # UTILIZATION — rolling aggregates
+    # =============================================================================
+    <iface_util.window>:                string   @index(exact) .       # "2h"/"12h"/"24h"
+    <iface_util.min>:                   int      @index(int) .
+    <iface_util.max>:                   int      @index(int) .
+    <iface_util.avg>:                   int      @index(int) .
+
+    type <InterfaceUtilization> {
+        iface_util.window
+        iface_util.min
+        iface_util.max
+        iface_util.avg
+        sync.id
+        sync.date
+    }
+
+    <dev_util.disk_usage>:              int      @index(int) .
+    <dev_util.free_space>:              int      @index(int) .
+    <dev_util.fan_speed>:               int      @index(int) .
+    <dev_util.power_usage>:             int      @index(int) .
+    <dev_util.line_card_status>:        string   @index(exact) .
+
+    type <DeviceUtilization> {
+        dev_util.disk_usage
+        dev_util.free_space
+        dev_util.fan_speed
+        dev_util.power_usage
+        dev_util.line_card_status
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # UTILIZATION — raw time-series samples
+    # =============================================================================
+    <sample.timestamp>:                 datetime @index(hour) .
+    <sample.target_type>:               string   @index(exact) .       # "interface"/"device"
+    <sample.in_bps>:                    int      @index(int) .
+    <sample.out_bps>:                   int      @index(int) .
+    <sample.cpu_pct>:                   int      @index(int) .
+    <sample.mem_pct>:                   int      @index(int) .
+    <sample.errors_in>:                 int .
+    <sample.errors_out>:                int .
+    <sample.discards_in>:               int .
+    <sample.discards_out>:              int .
+
+    type <UtilizationSample> {
+        sample.timestamp
+        sample.target_type
+        sample.in_bps
+        sample.out_bps
+        sample.cpu_pct
+        sample.mem_pct
+        sample.errors_in
+        sample.errors_out
+        sample.discards_in
+        sample.discards_out
+    }
+
+
+    # =============================================================================
+    # DEVICE CONFIG BACKUP
+    # =============================================================================
+    <config.name>:                      string   @index(term) .
+    <config.file_name>:                 string   @index(term) .
+    <config.config_text>:               string .
+    <config.config_type>:               string   @index(exact) .
+    <config.backed_up_at>:              datetime @index(hour) .
+    <config.status>:                    string   @index(exact) .
+    <config.trigger>:                   string   @index(exact) .
+    <config.result>:                    string   @index(term) .
+    <config.compliance_status>:         string   @index(exact) .
+    <config.pinned>:                    bool     @index(bool) .
+
+    type <DeviceConfig> {
+        config.name
+        config.file_name
+        config.config_text
+        config.config_type
+        config.backed_up_at
+        config.status
+        config.trigger
+        config.result
+        config.compliance_status
+        config.pinned
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # SERVICE  (L2VPN, L3VPN, EVPN, Internet, etc.)
+    # =============================================================================
+    <service.id>:                       string   @index(exact) @upsert .
+    <service.name>:                     string   @index(exact, fulltext) .
+    <service.type>:                     string   @index(exact) .
+    <service.status>:                   string   @index(exact) .
+    <service.bandwidth_mbps>:           int      @index(int) .
+    <service.qos_policy>:               string   @index(exact, term) .
+    <service.vrf_name>:                 string   @index(exact) .
+    <service.vlan_id>:                  int      @index(int) .
+    <service.activation_date>:          datetime @index(year) .
+    <service.monthly_cost>:             float    @index(float) .
+    <service.primary_circuit>:          uid      @reverse .
+    <service.backup_circuit>:           uid      @reverse .
+
+    # L3VPN / EVPN
+    <service.route_distinguisher>:      string   @index(exact) .
+    <service.import_rts>:               [string] @index(exact) .
+    <service.export_rts>:               [string] @index(exact) .
+    <service.evpn_esi>:                 string   @index(exact) .
+    <service.evpn_ethernet_tag>:        int      @index(int) .
+    <service.l2vpn_type>:               string   @index(exact) .       # "vpws"/"vpls"/"evpn-vpws"/"evpn-elan"
+    <service.pseudowire_id>:            int      @index(int) .
+    <service.mtu>:                      int      @index(int) .
+    <service.encapsulation>:            string   @index(exact) .       # "dot1q"/"qinq"/"untagged"
+
+    <service.alarms>:                   [uid]    @reverse .
+
+    type <Service> {
+        service.id
+        service.name
+        service.type
+        service.status
+        service.bandwidth_mbps
+        service.qos_policy
+        service.vrf_name
+        service.vlan_id
+        service.activation_date
+        service.monthly_cost
+        service.primary_circuit
+        service.backup_circuit
+        service.route_distinguisher
+        service.import_rts
+        service.export_rts
+        service.evpn_esi
+        service.evpn_ethernet_tag
+        service.l2vpn_type
+        service.pseudowire_id
+        service.mtu
+        service.encapsulation
+        service.alarms
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # CIRCUIT
+    # =============================================================================
+    <circuit.id>:                       string   @index(exact) @upsert .
+    <circuit.type>:                     string   @index(exact) .
+    <circuit.provider>:                 string   @index(exact, term) .
+    <circuit.bandwidth_mbps>:           int      @index(int) .
+    <circuit.status>:                   string   @index(exact) .
+    <circuit.a_interface>:              uid      @reverse .
+    <circuit.z_interface>:              uid      @reverse .
+    <circuit.alarms>:                   [uid]    @reverse .
+
+    type <Circuit> {
+        circuit.id
+        circuit.type
+        circuit.provider
+        circuit.bandwidth_mbps
+        circuit.status
+        circuit.a_interface
+        circuit.z_interface
+        circuit.alarms
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # CUSTOMER
+    # =============================================================================
+    <customer.id>:                      string   @index(exact) @upsert .
+    <customer.name>:                    string   @index(exact, fulltext) .
+    <customer.type>:                    string   @index(exact) .
+    <customer.industry>:                string   @index(exact, term) .
+    <customer.sla_level>:               string   @index(exact) .
+    <customer.contract_start>:          datetime @index(year) .
+    <customer.contract_end>:            datetime @index(year) .
+    <customer.account_manager>:         string   @index(term) .
+    <customer.billing_address>:         string   @index(term) .
+    <customer.technical_contact>:       string   @index(term) .
+    <customer.services>:                [uid]    @reverse .
+
+    type <Customer> {
+        customer.id
+        customer.name
+        customer.type
+        customer.industry
+        customer.sla_level
+        customer.contract_start
+        customer.contract_end
+        customer.account_manager
+        customer.billing_address
+        customer.technical_contact
+        customer.services
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # MAINTENANCE WINDOW
+    # =============================================================================
+    <maintenance.id>:                   string   @index(exact) @upsert .
+    <maintenance.name>:                 string   @index(exact, fulltext) .
+    <maintenance.description>:          string   @index(fulltext, term) .
+    <maintenance.start_time>:           datetime @index(hour) .
+    <maintenance.end_time>:             datetime @index(hour) .
+    <maintenance.status>:               string   @index(exact) .       # "planned"/"in-progress"/"completed"/"cancelled"
+    <maintenance.affected_devices>:     [uid]    @reverse .
+    <maintenance.affected_links>:       [uid]    @reverse .
+    <maintenance.affected_services>:    [uid]    @reverse .
+    <maintenance.approved_by>:          string   @index(term) .
+    <maintenance.performed_by>:         string   @index(term) .
+
+    type <MaintenanceWindow> {
+        maintenance.id
+        maintenance.name
+        maintenance.description
+        maintenance.start_time
+        maintenance.end_time
+        maintenance.status
+        maintenance.affected_devices
+        maintenance.affected_links
+        maintenance.affected_services
+        maintenance.approved_by
+        maintenance.performed_by
+        sync.id
+        sync.date
+    }
+
+
+    # =============================================================================
+    # TOPOLOGY SNAPSHOT
+    # =============================================================================
+    <snapshot.id>:                      string   @index(exact) @upsert .
+    <snapshot.timestamp>:               datetime @index(hour) .
+    <snapshot.devices>:                 [uid] .
+    <snapshot.links>:                   [uid] .
+    <snapshot.adjacencies>:             [uid] .
+    <snapshot.device_count>:            int      @index(int) .
+    <snapshot.interface_count>:         int      @index(int) .
+    <snapshot.adjacency_count>:         int      @index(int) .
+
+    type <TopologySnapshot> {
+        snapshot.id
+        snapshot.timestamp
+        snapshot.devices
+        snapshot.links
+        snapshot.adjacencies
+        snapshot.device_count
+        snapshot.interface_count
+        snapshot.adjacency_count
+    }
+
+
+    # =============================================================================
+    # TOPOLOGY CHANGE
+    # =============================================================================
+    <change.id>:                        string   @index(exact) @upsert .
+    <change.timestamp>:                 datetime @index(hour) .
+    <change.type>:                      string   @index(exact) .       # "added"/"removed"/"modified"
+    <change.entity_type>:               string   @index(exact) .
+    <change.entity>:                    uid      @reverse .
+    <change.entity_id>:                 string   @index(exact) .       # string copy (for deleted entities)
+    <change.entity_name>:               string   @index(term) .        # human-readable
+    <change.snapshot>:                  uid      @reverse .
+    <change.old_value>:                 string .
+    <change.new_value>:                 string .
+    <change.changed_by>:                string   @index(exact) .
+    <change.details>:                   string .
+
+    type <TopologyChange> {
+        change.id
+        change.timestamp
+        change.type
+        change.entity_type
+        change.entity
+        change.entity_id
+        change.entity_name
+        change.snapshot
+        change.old_value
+        change.new_value
+        change.changed_by
+        change.details
+    }
+kind: ConfigMap
+metadata:
+  labels:
+    app: kg-update
+    component: sync
+    tier: sandbox
+  name: kg-schema
+  namespace: kg-sandbox

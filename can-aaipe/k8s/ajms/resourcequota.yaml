@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  labels:
+    app: ajms
+    component: resource-management
+  name: ajms-resource-quota
+  namespace: can-aaipe
+spec:
+  hard:
+    configmaps: '100'
+    limits.cpu: '100'
+    limits.memory: 200Gi
+    persistentvolumeclaims: '50'
+    pods: '200'
+    requests.cpu: '50'
+    requests.memory: 100Gi
+    requests.storage: 1Ti
+    secrets: '50'
+    services: '50'
+    services.loadbalancers: '5'

@@ -1,0 +1,12 @@
+apiVersion: v1
+data:
+  config.json: '{"mra_id": "mra-intent-config-gen", "mra_type": "intent-config-gen", "incident_id": "TKT-20260727133657-ef23cfec",
+    "problem_context": {"description": "create configuration for RJIL-IME vrf for ambala SAR devices",
+    "severity": "low", "affected_devices": ["device-unknown"], "symptoms": ["Analysis required"], "technical_domain":
+    "config_generation", "complexity_score": 0.3, "customer_impact": "Minimal immediate impact; this is
+    a proactive request for provisioning/deployment rather than a service outage. Delay in fulfillment
+    may impact the deployment timeline for Ambala SAR devices.", "urgency_factor": "standard"}}'
+kind: ConfigMap
+metadata:
+  name: mra-intent-config-gen-config
+  namespace: can-aaipe

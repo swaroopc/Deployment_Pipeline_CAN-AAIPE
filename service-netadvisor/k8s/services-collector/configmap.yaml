@@ -1,0 +1,26 @@
+apiVersion: v1
+data:
+  dgraph-cluster-ip: 10.103.205.86
+  dgraph-endpoint: 10.244.235.57
+  dgraph-grpc-port: '9080'
+  dgraph-http-port: '8080'
+  dgraph-internal-port: '7080'
+  dgraph-service: dgraph-alpha
+  dgraph-url: http://dgraph-alpha.service-netadvisor.svc.cluster.local:8080
+  expected-bvi-stitched: '19'
+  expected-devices: '50'
+  expected-interfaces: '1443'
+  expected-services: '115'
+  expected-subservices: '1462'
+  pipeline-phases: |
+    Phase 0: COLLECT - Call CNC API to fetch services and create CNC_Services.json
+    Phase 1: DROP - Delete all existing data from Dgraph
+    Phase 2: SCHEMA - Deploy cnc_schema.dgraph
+    Phase 3: PARSE - Parse CNC_Services.json
+    Phase 4: GENERATE - Create N-Quads
+    Phase 5: INGEST - Load into Dgraph
+    Phase 6: VERIFY - Verify entity counts
+kind: ConfigMap
+metadata:
+  name: services-collector-config
+  namespace: service-netadvisor

@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: pca-statistics-consumer
+  name: pca-statistics-consumer
+  namespace: service-netadvisor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pca-statistics-consumer
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: pca-statistics-consumer
+    spec:
+      containers:
+        - env:
+            - name: MONGO_HOST
+              value: 10.105.170.152
+            - name: MONGO_PORT
+              value: '27017'
+            - name: MONGO_USER
+              value: admin
+            - name: MONGO_PASSWORD
+              value: mongopassword
+            - name: MONGO_DB
+              value: pca_statistics
+            - name: MONGO_COLLECTION
+              value: pca_service_statistics
+            - name: THRESHOLD_PACKET_LOSS_PCT
+              value: '0.1'
+            - name: THRESHOLD_DELAY_P95
+              value: '1000'
+            - name: THRESHOLD_JITTER_P95
+              value: '1000'
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:pca-statistics-consumer-latest
+          imagePullPolicy: Always
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - ps aux | grep 'python' || exit 1
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+          name: consumer
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - ps aux | grep 'python' || exit 1
+            initialDelaySeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 250m
+              memory: 256Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret

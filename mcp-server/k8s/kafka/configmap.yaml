@@ -1,0 +1,24 @@
+apiVersion: v1
+data:
+  CONNECT_TIMEOUT: '5'
+  DEBUG_MODE: once
+  KAFKA_ENDPOINTS: kafka-service.mcp-server.svc.cluster.local:9092,kafka-service:9092,kafka-service.mcp-server:9092
+  LOOP_INTERVAL: '30'
+kind: ConfigMap
+metadata:
+  labels:
+    app: kafka-debug
+  name: kafka-debug-config
+  namespace: mcp-server
+---
+apiVersion: v1
+data:
+  EXTERNAL_IP: 10.58.237.55
+kind: ConfigMap
+metadata:
+  labels:
+    app: kafka
+    app.kubernetes.io/name: kafka
+    app.kubernetes.io/part-of: can-aaipe-platform
+  name: kafka-external-config
+  namespace: mcp-server

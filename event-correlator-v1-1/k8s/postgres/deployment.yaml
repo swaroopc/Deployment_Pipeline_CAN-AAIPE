@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: event-correlator-v11-postgres
+    component: postgres
+  name: event-correlator-v11-postgres
+  namespace: event-correlator-v1-1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: event-correlator-v11-postgres
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: event-correlator-v11-postgres
+        component: postgres
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_USER
+                  name: event-correlator-v11-secrets
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_PASSWORD
+                  name: event-correlator-v11-secrets
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_DB
+                  name: event-correlator-v11-secrets
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:postgres-0.1
+          imagePullPolicy: Always
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - pg_ctl stop -D /var/lib/postgresql/data/pgdata -m fast || true
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            failureThreshold: 5
+            initialDelaySeconds: 30
+            timeoutSeconds: 5
+          name: postgres
+          ports:
+            - containerPort: 5432
+              name: postgres
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: '2'
+              memory: 2Gi
+            requests:
+              cpu: 200m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: postgres-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      initContainers:
+        - command:
+            - sh
+            - -c
+            - |
+              chown -R 999:999 /var/lib/postgresql/data
+              chmod 700 /var/lib/postgresql/data
+              echo "Permissions fixed: $(stat -c '%U:%G %a' /var/lib/postgresql/data)"
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:postgres-0.1
+          imagePullPolicy: IfNotPresent
+          name: fix-permissions
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: postgres-data
+        - command:
+            - sh
+            - -c
+            - rm -f /var/lib/postgresql/data/pgdata/postmaster.pid && echo 'stale pid removed (or never
+              existed)'
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:postgres-0.1
+          imagePullPolicy: IfNotPresent
+          name: remove-stale-pid
+          securityContext:
+            runAsGroup: 999
+            runAsUser: 999
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: postgres-data
+      securityContext:
+        fsGroup: 999
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: postgres-v11-pvc

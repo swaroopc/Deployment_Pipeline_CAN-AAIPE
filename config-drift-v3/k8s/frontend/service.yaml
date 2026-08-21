@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-drift-frontend
+  namespace: config-drift-v3
+spec:
+  ports:
+    - nodePort: 30767
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: config-drift-frontend
+  type: NodePort

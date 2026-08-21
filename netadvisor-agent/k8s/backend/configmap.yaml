@@ -1,0 +1,37 @@
+apiVersion: v1
+data:
+  AGENT_TYPE: netadvisor
+  AWS_REGION: us-east-1
+  BEDROCK_MAX_TOKENS: '8192'
+  BEDROCK_MODEL_ID: global.anthropic.claude-sonnet-4-5-20250929-v1:0
+  BEDROCK_TEMPERATURE: '0.0'
+  CLI_MCP: http://mcp-server.mcp-server.svc.cluster.local:5000/mcp
+  DGRAPH_ALPHA_HOSTS: dgraph-alpha-v2.kgupdate-v2.svc.cluster.local:9080
+  LANGCHAIN_PROJECT: rag agent
+  LANGCHAIN_TRACING_V2: 'false'
+  LLM_MODEL: global.anthropic.claude-sonnet-4-5-20250929-v1:0
+  LLM_PROVIDER: vllm
+  MCP_SERVER_HOST: 127.0.0.1
+  MCP_SERVER_URL: http://localhost:8004/mcp/
+  NSO_BASE_URL: http://10.58.237.38:8080/restconf
+  NSO_TIMEOUT: '30'
+  NSO_USERNAME: m2mcnc
+  NSO_VERIFY_SSL: 'false'
+  PYTHONPATH: /app
+  Qrandt_url: qdrant-service.rag-service.svc.cluster.local:6333
+  RAG_SERVICE_URL: http://rag-service-cloud.rag-service.svc.cluster.local:80
+  REDIS_URL: redis://redis-service.default.svc.cluster.local:6379/0
+  RESILIENCY_CEF_ANCHOR: 49.44.0.43
+  RESILIENCY_CONCURRENCY: '20'
+  RESILIENCY_MAX_PREFIXES: '10'
+  RESILIENCY_MAX_RING: '20'
+  RESILIENCY_RUN_DIR: resiliency_runs
+  TOPOLOGY_V2_URL: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+  VLLM_BASE_URL: https://10.172.220.150/dnm/v1/
+  VLLM_MAX_TOKENS: '100000'
+  VLLM_MODEL: sp-DNM-exp-3-27b-it
+  VLLM_TEMPERATURE: '0.7'
+kind: ConfigMap
+metadata:
+  name: netadvisor-config
+  namespace: netadvisor-agent

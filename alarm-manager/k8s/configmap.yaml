@@ -1,0 +1,36 @@
+apiVersion: v1
+data:
+  ACS_HOST: agent-config-service-v377.default.svc.cluster.local
+  ACS_PORT: '8080'
+  KAFKA_AUTO_OFFSET_RESET: latest
+  KAFKA_BOOTSTRAP_SERVERS: 10.58.237.64:9092,10.58.237.65:9092,10.58.237.66:9092
+  KAFKA_GROUP_ID: alarm-forwarder-alarms
+  KAFKA_SECONDARY_COLLECTION: syslog
+  KAFKA_SECONDARY_GROUP_ID: syslog-group-job-consumer
+  KAFKA_SECONDARY_TOPIC: syslog-group-job
+  KAFKA_TERTIARY_COLLECTION: telemetry
+  KAFKA_TERTIARY_GROUP_ID: telemetry-group-job-consumer
+  KAFKA_TERTIARY_TOPIC: telemetry-group-job
+  KAFKA_TOPIC: alarm
+  LLM_CLIENT_PRIORITY: vllm,bedrock,anthropic,openai
+  LLM_PROVIDER: vllm
+  LOG_LEVEL: INFO
+  MAX_MESSAGES: '1000'
+  MONGODB_COLLECTION: alarms
+  MONGODB_DATABASE: cnc-messages
+  MONGODB_ENABLED: 'true'
+  MONGODB_URI: mongodb://admin:mongopassword@mongodb-service.default.svc.cluster.local:27017
+  PYTHONUNBUFFERED: '1'
+  STORAGE_PATH: /app/data/messages.json
+  TZ: Asia/Kolkata
+  VLLM_API_KEY: not-required
+  VLLM_BASE_URL: https://10.172.220.150/dnm/v1
+  VLLM_MODEL: sp-DNM-exp-3-27b-it
+  VLLM_TEMPERATURE: '0.0'
+  VLLM_VERIFY_SSL: 'false'
+kind: ConfigMap
+metadata:
+  labels:
+    app: alarm-forwarder
+  name: alarm-forwarder-config
+  namespace: alarm-manager

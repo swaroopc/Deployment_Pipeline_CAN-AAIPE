@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-flow-ui-frontend-loadbalancer
+  namespace: default
+spec:
+  ports:
+    - nodePort: 31959
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: agent-flow-ui-frontend
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-flow-ui-frontend-service
+  namespace: default
+spec:
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: agent-flow-ui-frontend
+  type: ClusterIP

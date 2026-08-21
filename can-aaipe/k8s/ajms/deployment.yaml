@@ -1,0 +1,144 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: ajms
+    component: control-plane
+    version: v2.0
+  name: ajms
+  namespace: can-aaipe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ajms
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ajms
+        component: control-plane
+        version: v2.0
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: DoesNotExist
+      containers:
+        - env:
+            - name: AJMS_ENV
+              value: production
+            - name: LOG_LEVEL
+              value: INFO
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: REGISTRY_PERSISTENCE_FILE
+              value: /app/config/agent_registry.json
+            - name: ENABLE_LOCAL_REGISTRY
+              value: 'true'
+            - name: REGISTRY_CACHE_TTL
+              value: '300'
+            - name: NATS_URL
+              value: nats://nats.can-aaipe.svc.cluster.local:4222
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka-service.mcp-server.svc.cluster.local:9092
+            - name: ENABLE_ACMS
+              value: 'false'
+            - name: ACMS_URL
+              value: http://acms.can-aaipe.svc.cluster.local:9000
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ajms-1.0.0
+          imagePullPolicy: Always
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - sleep 5
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: ajms
+          ports:
+            - containerPort: 8090
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: 200m
+              memory: 512Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          volumeMounts:
+            - mountPath: /app/config
+              name: registry-storage
+            - mountPath: /app/logs
+              name: logs
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      initContainers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              echo "Initializing agent registry from ConfigMap..."
+
+              # Copy registry from ConfigMap to PVC
+              cp /configmap/default_registry.json /app/config/agent_registry.json
+
+              # Set proper permissions (curl image runs as uid 100)
+              chmod 644 /app/config/agent_registry.json
+
+              echo "Registry initialized successfully"
+              ls -lh /app/config/
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:curl-0.1
+          imagePullPolicy: IfNotPresent
+          name: registry-init
+          resources:
+            limits:
+              cpu: 50m
+              memory: 64Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          volumeMounts:
+            - mountPath: /app/config
+              name: registry-storage
+            - mountPath: /configmap
+              name: registry-configmap
+      securityContext:
+        fsGroup: 1000
+      serviceAccountName: ajms-controller
+      volumes:
+        - emptyDir: {}
+          name: registry-storage
+        - emptyDir: {}
+          name: logs
+        - configMap:
+            items:
+              - key: default_registry.json
+                path: default_registry.json
+            name: ajms-config
+          name: registry-configmap

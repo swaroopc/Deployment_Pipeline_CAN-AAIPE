@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mra-intent-config-gen
+  namespace: can-aaipe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mra-intent-config-gen
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: mra-intent-config-gen
+    spec:
+      containers:
+        - env:
+            - name: MRA_ID
+              value: mra-intent-config-gen
+            - name: MRA_TYPE
+              value: intent-config-gen
+            - name: DGRAPH_ALPHA_HOST
+              value: dgraph-alpha.kgupdate-v4.svc.cluster.local:9080
+            - name: TZ
+              value: Asia/Kolkata
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-agent-intent-0.1
+          imagePullPolicy: Always
+          name: mra
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+          resources:
+            limits:
+              cpu: '3'
+              memory: 6Gi
+            requests:
+              cpu: 300m
+              memory: 1536Mi

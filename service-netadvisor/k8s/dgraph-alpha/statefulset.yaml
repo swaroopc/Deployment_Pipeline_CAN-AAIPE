@@ -1,0 +1,97 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dgraph-alpha
+  namespace: service-netadvisor
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dgraph-alpha
+  serviceName: dgraph-alpha
+  template:
+    metadata:
+      labels:
+        app: dgraph-alpha
+    spec:
+      containers:
+        - args:
+            - |
+              set -ex
+              dgraph alpha \
+                --my=$(hostname -f):7080 \
+                --zero=dgraph-zero-0.dgraph-zero.service-netadvisor.svc.cluster.local:5080 \
+                --security="whitelist=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+          command:
+            - bash
+            - -c
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-dgraph-v0.1
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          name: dgraph-alpha
+          ports:
+            - containerPort: 7080
+              name: internal
+              protocol: TCP
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+            - containerPort: 9080
+              name: grpc
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /dgraph
+              name: dgraph-alpha-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      initContainers:
+        - args:
+            - |
+              set -ex
+              until nc -z dgraph-zero-0.dgraph-zero.service-netadvisor.svc.cluster.local 5080; do
+                echo "waiting for dgraph-zero-0:5080"
+                sleep 2
+              done
+          command:
+            - sh
+            - -c
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:busybox-0.1
+          imagePullPolicy: IfNotPresent
+          name: wait-for-zero
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: dgraph-alpha-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi
+        storageClassName: local-storage-sandbox-3

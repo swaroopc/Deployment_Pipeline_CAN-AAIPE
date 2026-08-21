@@ -1,0 +1,98 @@
+apiVersion: v1
+data:
+  schema.sql: |
+    -- Applied by the ensure-db initContainer on EVERY Electric pod start, so it must
+    -- be idempotent and non-destructive: CREATE ... IF NOT EXISTS for fresh installs,
+    -- plus ALTER ... ADD COLUMN IF NOT EXISTS (at the bottom) so existing deployments
+    -- gain the per-user `username` columns on the next deploy WITHOUT losing data.
+
+    CREATE TABLE IF NOT EXISTS sessions (
+        id              TEXT PRIMARY KEY,
+        username        TEXT,
+        title           TEXT,
+        created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+        last_active_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS sessions_last_active_idx ON sessions(last_active_at DESC);
+
+    CREATE TABLE IF NOT EXISTS agent_runs (
+        id          TEXT PRIMARY KEY,
+        username    TEXT,
+        session_id  TEXT,
+        agent_name  TEXT NOT NULL,
+        prompt      TEXT NOT NULL,
+        status      TEXT NOT NULL DEFAULT 'running',  -- running | completed | failed | cancelled
+        result      TEXT,
+        error       TEXT,
+        started_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+        finished_at TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS agent_runs_session_idx ON agent_runs(session_id, started_at);
+
+    CREATE TABLE IF NOT EXISTS agent_events (
+        id         BIGSERIAL PRIMARY KEY,
+        username   TEXT,
+        run_id     TEXT NOT NULL,
+        seq        INT NOT NULL,
+        ts         TIMESTAMPTZ NOT NULL DEFAULT now(),
+        kind       TEXT NOT NULL,   -- status | progress | thought | tool_call | tool_result | error
+        name       TEXT,
+        payload    JSONB NOT NULL DEFAULT '{}'::jsonb
+    );
+    CREATE INDEX IF NOT EXISTS agent_events_run_idx ON agent_events(run_id, seq);
+
+    -- Scheduled-job tracking (write-through backup of the api_server's in-memory
+    -- JobStore). The UI's Jobs view polls REST, not Electric, so it works even when
+    -- Electric is down; these tables exist so jobs survive an api_server restart.
+    CREATE TABLE IF NOT EXISTS audit_jobs (
+        id                TEXT PRIMARY KEY,
+        username          TEXT,
+        session_id        TEXT NOT NULL,
+        run_id            TEXT,
+        query             TEXT NOT NULL,
+        filters_json      JSONB NOT NULL DEFAULT '{}'::jsonb,
+        status            TEXT NOT NULL DEFAULT 'queued',
+        total_devices     INT NOT NULL,
+        completed_devices INT NOT NULL DEFAULT 0,
+        failed_devices    INT NOT NULL DEFAULT 0,
+        total_batches     INT NOT NULL,
+        completed_batches INT NOT NULL DEFAULT 0,
+        batch_size        INT NOT NULL,
+        summary_json      JSONB,
+        error             TEXT,
+        created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+        started_at        TIMESTAMPTZ,
+        finished_at       TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS audit_jobs_session_idx ON audit_jobs(session_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS audit_jobs_status_idx  ON audit_jobs(status);
+
+    CREATE TABLE IF NOT EXISTS audit_job_devices (
+        job_id        TEXT NOT NULL REFERENCES audit_jobs(id) ON DELETE CASCADE,
+        device_id     TEXT NOT NULL,
+        hostname      TEXT,
+        software_type TEXT,
+        batch_index   INT NOT NULL,
+        status        TEXT NOT NULL DEFAULT 'queued',
+        health_score  INT,
+        report_path   TEXT,
+        error         TEXT,
+        started_at    TIMESTAMPTZ,
+        finished_at   TIMESTAMPTZ,
+        PRIMARY KEY (job_id, device_id)
+    );
+    CREATE INDEX IF NOT EXISTS audit_job_devices_job_idx ON audit_job_devices(job_id, batch_index);
+
+    -- Idempotent upgrade for deployments whose tables predate per-user scoping.
+    -- ADD COLUMN IF NOT EXISTS is a no-op once the column exists, so this is safe
+    -- to re-run on every pod start and never drops data.
+    ALTER TABLE sessions     ADD COLUMN IF NOT EXISTS username TEXT;
+    ALTER TABLE agent_runs   ADD COLUMN IF NOT EXISTS username TEXT;
+    ALTER TABLE agent_events ADD COLUMN IF NOT EXISTS username TEXT;
+    ALTER TABLE audit_jobs   ADD COLUMN IF NOT EXISTS username TEXT;
+    CREATE INDEX IF NOT EXISTS agent_events_user_idx ON agent_events(username, run_id);
+    CREATE INDEX IF NOT EXISTS audit_jobs_user_idx   ON audit_jobs(username, created_at DESC);
+kind: ConfigMap
+metadata:
+  name: electric-schema
+  namespace: audit-agent

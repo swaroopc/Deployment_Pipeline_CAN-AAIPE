@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: update-service-ui
+  name: update-service-ui
+  namespace: kgupdate-v4
+spec:
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: update-service-ui
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: update-service-ui
+  name: update-service-ui-lb
+  namespace: kgupdate-v4
+spec:
+  ports:
+    - name: http
+      nodePort: 32375
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: update-service-ui
+  type: NodePort

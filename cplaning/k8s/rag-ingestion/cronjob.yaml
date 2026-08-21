@@ -1,0 +1,50 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app.kubernetes.io/name: rag-ingestion
+    app.kubernetes.io/part-of: capacity-planning
+  name: rag-ingestion
+  namespace: cplaning
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          affinity:
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - podAffinityTerm:
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: rag-ingestion
+                    topologyKey: kubernetes.io/hostname
+                  weight: 100
+          containers:
+            - command:
+                - python
+                - -m
+                - services.rag_ingestion.ingest
+              envFrom:
+                - configMapRef:
+                    name: capplan-config
+                - secretRef:
+                    name: capplan-secrets
+              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:capplan-rag-ingestion-1.8
+              imagePullPolicy: Always
+              name: rag-ingestion
+              resources:
+                limits:
+                  cpu: '1'
+                  memory: 1Gi
+                requests:
+                  cpu: 200m
+                  memory: 512Mi
+          imagePullSecrets:
+            - name: ecr-registry-secret
+          restartPolicy: OnFailure
+  schedule: 0 2 * * 0
+  successfulJobsHistoryLimit: 3
+  suspend: false

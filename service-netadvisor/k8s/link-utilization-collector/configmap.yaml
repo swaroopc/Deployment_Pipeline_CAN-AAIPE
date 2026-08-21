@@ -1,0 +1,25 @@
+apiVersion: v1
+data:
+  collection-phases: |
+    Phase 1: Get TGT token from CNC SSO
+    Phase 2: Get Bearer token using TGT
+    Phase 3: Fetch device inventory (FQDN, interfaces)
+    Phase 4: Fetch interface utilization metrics (ifInUtilization, ifOutUtilization)
+    Phase 5: Parse and format metrics data
+    Phase 6: Insert data into MongoDB
+  collection-schedule: Every hour at minute 0
+  cron-schedule: 0 * * * *
+  mongodb-collection: cnc_link_utilization
+  mongodb-database: cnc_metrics
+  output-fields: |
+    - hostname (device short name)
+    - interface (interface name)
+    - datetime (formatted timestamp YYYY-MM-DD HH:MM:SS)
+    - in_utilization_pct (ingress utilization percentage)
+    - out_utilization_pct (egress utilization percentage)
+    - collected_at (MongoDB insertion timestamp)
+  target-devices: PNPTLMNPAAR001, PNPTLMNPAAR002
+kind: ConfigMap
+metadata:
+  name: link-utilization-config
+  namespace: service-netadvisor

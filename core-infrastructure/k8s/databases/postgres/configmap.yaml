@@ -1,0 +1,638 @@
+apiVersion: v1
+data:
+  init.sql: |
+    -- ============================================
+    -- Users
+    -- ============================================
+    CREATE USER cisco WITH PASSWORD 'cisco123';
+    CREATE USER pems_user WITH PASSWORD 'pems123';
+
+    -- ============================================
+    -- Databases
+    -- ============================================
+    CREATE DATABASE agntcy_memory;
+    CREATE DATABASE agent_config;
+    CREATE DATABASE io_agent;
+    CREATE DATABASE network_pools;
+    CREATE DATABASE pems_db OWNER pems_user;
+    CREATE DATABASE agent_flow_tickets OWNER cisco;
+
+    GRANT ALL PRIVILEGES ON DATABASE agntcy_memory TO postgres;
+    GRANT ALL PRIVILEGES ON DATABASE agent_config TO postgres;
+    GRANT ALL PRIVILEGES ON DATABASE io_agent TO postgres;
+    GRANT ALL PRIVILEGES ON DATABASE network_pools TO postgres;
+    GRANT ALL PRIVILEGES ON DATABASE pems_db TO pems_user;
+    GRANT ALL PRIVILEGES ON DATABASE agent_flow_tickets TO cisco;
+
+    -- Grant cisco full access to all databases
+    GRANT ALL PRIVILEGES ON DATABASE agntcy_memory TO cisco;
+    GRANT ALL PRIVILEGES ON DATABASE agent_config TO cisco;
+    GRANT ALL PRIVILEGES ON DATABASE io_agent TO cisco;
+    GRANT ALL PRIVILEGES ON DATABASE network_pools TO cisco;
+    GRANT ALL PRIVILEGES ON DATABASE pems_db TO cisco;
+
+    -- ============================================
+    -- agent_config database
+    -- ============================================
+    \c agent_config
+
+    CREATE OR REPLACE FUNCTION update_updated_at_column() RETURNS trigger AS $$
+    BEGIN
+        NEW.updated_at = CURRENT_TIMESTAMP;
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE OR REPLACE FUNCTION cleanup_expired_sessions() RETURNS void AS $$
+    BEGIN
+        DELETE FROM user_sessions WHERE expires_at < CURRENT_TIMESTAMP;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE OR REPLACE FUNCTION auto_set_resolved_at() RETURNS trigger AS $$
+    BEGIN
+        IF NEW.status IN ('completed', 'failed')
+           AND OLD.status NOT IN ('completed', 'failed', 'cancelled') THEN
+            NEW.resolved_at = NOW();
+        ELSIF NEW.status NOT IN ('completed', 'failed', 'cancelled')
+              AND OLD.status IN ('completed', 'failed', 'cancelled') THEN
+            NEW.resolved_at = NULL;
+        END IF;
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE TABLE IF NOT EXISTS agent_configs (
+        id SERIAL PRIMARY KEY,
+        agent_id VARCHAR,
+        agent_type VARCHAR,
+        config JSON,
+        version VARCHAR,
+        created_at TIMESTAMP,
+        updated_at TIMESTAMP,
+        active BOOLEAN
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ix_agent_configs_agent_id ON agent_configs(agent_id);
+    CREATE INDEX IF NOT EXISTS ix_agent_configs_agent_type ON agent_configs(agent_type);
+
+    CREATE TABLE IF NOT EXISTS config_history (
+        id SERIAL PRIMARY KEY,
+        agent_id VARCHAR,
+        config JSON,
+        version VARCHAR,
+        changed_by VARCHAR,
+        change_reason VARCHAR,
+        created_at TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS ix_config_history_agent_id ON config_history(agent_id);
+
+    CREATE TABLE IF NOT EXISTS global_configs (
+        id SERIAL PRIMARY KEY,
+        config_key VARCHAR,
+        config_value JSON,
+        description TEXT,
+        created_at TIMESTAMP,
+        updated_at TIMESTAMP,
+        active BOOLEAN
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ix_global_configs_config_key ON global_configs(config_key);
+
+    CREATE TABLE IF NOT EXISTS service_endpoints (
+        service_name VARCHAR PRIMARY KEY,
+        service_type VARCHAR,
+        endpoints JSON,
+        health_status VARCHAR,
+        last_check TIMESTAMP,
+        service_metadata JSON,
+        auto_discovered BOOLEAN,
+        updated_at TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS ix_service_endpoints_service_type ON service_endpoints(service_type);
+
+    CREATE TABLE IF NOT EXISTS users (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        username VARCHAR(100) UNIQUE NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        full_name VARCHAR(255),
+        is_active BOOLEAN DEFAULT true,
+        is_verified BOOLEAN DEFAULT false,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        last_login TIMESTAMP,
+        role VARCHAR(50) DEFAULT 'user'
+    );
+    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+    CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        token VARCHAR(255) UNIQUE NOT NULL,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_at TIMESTAMP NOT NULL,
+        ip_address INET,
+        user_agent TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions(token);
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+
+    CREATE TABLE IF NOT EXISTS user_io_sessions (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        session_id VARCHAR(255) UNIQUE NOT NULL,
+        ticket_id VARCHAR(255),
+        status VARCHAR(50) DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        completed_at TIMESTAMP,
+        metadata JSONB DEFAULT '{}'
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_io_sessions_session_user ON user_io_sessions(session_id, user_id);
+
+    CREATE TABLE IF NOT EXISTS tickets (
+        ticket_id VARCHAR(100) PRIMARY KEY,
+        title TEXT,
+        description TEXT,
+        status VARCHAR(50) DEFAULT 'open',
+        priority VARCHAR(20) DEFAULT 'medium',
+        customer_id VARCHAR(100),
+        service_id VARCHAR(100),
+        a_end_location JSONB,
+        z_end_location JSONB,
+        customers_impacted INTEGER CHECK (customers_impacted >= 0),
+        frequency VARCHAR(20),
+        service_name VARCHAR(255),
+        problem_category VARCHAR(50),
+        when_started TIMESTAMP,
+        error_messages TEXT[],
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        resolved_at TIMESTAMP,
+        mra_deployment_id VARCHAR(100),
+        ticket_source VARCHAR(20) CHECK (ticket_source IN ('tkt','spk_tkt','cnc_tkt','os_upg','rca_tkt','cxm_tkt','manual')),
+        user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+        CONSTRAINT tickets_priority_check CHECK (priority IN ('low','medium','high','critical'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_tickets_created_at ON tickets(created_at);
+    CREATE INDEX IF NOT EXISTS idx_tickets_customer_id ON tickets(customer_id);
+    CREATE INDEX IF NOT EXISTS idx_tickets_priority ON tickets(priority);
+    CREATE INDEX IF NOT EXISTS idx_tickets_service_id ON tickets(service_id);
+    CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
+    CREATE INDEX IF NOT EXISTS idx_tickets_source ON tickets(ticket_source);
+    CREATE INDEX IF NOT EXISTS idx_tickets_user_id ON tickets(user_id);
+    CREATE INDEX IF NOT EXISTS idx_tickets_user_status ON tickets(user_id, status);
+    CREATE INDEX IF NOT EXISTS idx_tickets_user_created ON tickets(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_tickets_filters ON tickets(customer_id, priority, status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_tickets_time_status ON tickets(created_at DESC, status);
+
+    CREATE TRIGGER update_tickets_updated_at BEFORE UPDATE ON tickets
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+    CREATE TRIGGER trigger_auto_resolved_at BEFORE UPDATE ON tickets
+        FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION auto_set_resolved_at();
+
+    CREATE TABLE IF NOT EXISTS conversation_turns (
+        id UUID PRIMARY KEY,
+        session_id VARCHAR(255) NOT NULL,
+        agent_id VARCHAR(255) NOT NULL,
+        role VARCHAR(50) NOT NULL,
+        content TEXT NOT NULL,
+        "timestamp" TIMESTAMP NOT NULL,
+        metadata JSONB
+    );
+    CREATE INDEX IF NOT EXISTS idx_session_time ON conversation_turns(session_id, "timestamp");
+
+    CREATE TABLE IF NOT EXISTS memories (
+        id UUID PRIMARY KEY,
+        agent_id VARCHAR(255) NOT NULL,
+        memory_type VARCHAR(50) NOT NULL,
+        content JSONB NOT NULL,
+        metadata JSONB,
+        created_at TIMESTAMP NOT NULL,
+        accessed_at TIMESTAMP NOT NULL,
+        access_count INTEGER DEFAULT 0,
+        trace_id VARCHAR(255),
+        session_id VARCHAR(255)
+    );
+    CREATE INDEX IF NOT EXISTS idx_agent_memory ON memories(agent_id, memory_type);
+    CREATE INDEX IF NOT EXISTS idx_created ON memories(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_session ON memories(session_id);
+
+    CREATE TABLE IF NOT EXISTS ticket_reports (
+        ticket_id VARCHAR(50) PRIMARY KEY,
+        report_json JSONB NOT NULL,
+        pdf_content BYTEA,
+        created_at TIMESTAMP DEFAULT now(),
+        created_by VARCHAR(100) DEFAULT 'io-agent',
+        expires_at TIMESTAMP DEFAULT (now() + interval '30 days'),
+        accessed_at TIMESTAMP,
+        access_count INTEGER DEFAULT 0,
+        classification VARCHAR(50) DEFAULT 'COMPANY_CONFIDENTIAL'
+    );
+    CREATE INDEX IF NOT EXISTS idx_report_created ON ticket_reports(created_at);
+    CREATE INDEX IF NOT EXISTS idx_report_expires ON ticket_reports(expires_at);
+
+    CREATE TABLE IF NOT EXISTS os_upgrade_artifacts (
+        artifact_id VARCHAR(100) PRIMARY KEY,
+        ticket_id VARCHAR(50) NOT NULL,
+        artifact_type VARCHAR(50) NOT NULL,
+        artifact_data JSONB NOT NULL,
+        excel_content BYTEA,
+        created_at TIMESTAMP DEFAULT now(),
+        created_by VARCHAR(100) DEFAULT 'io-agent',
+        expires_at TIMESTAMP DEFAULT (now() + interval '30 days'),
+        accessed_at TIMESTAMP,
+        access_count INTEGER DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_os_artifact_ticket ON os_upgrade_artifacts(ticket_id);
+    CREATE INDEX IF NOT EXISTS idx_os_artifact_type ON os_upgrade_artifacts(artifact_type);
+    CREATE INDEX IF NOT EXISTS idx_os_artifact_expires ON os_upgrade_artifacts(expires_at);
+
+    CREATE TABLE IF NOT EXISTS comparison_reports (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        ticket_id VARCHAR(64) NOT NULL,
+        batch_id VARCHAR(64) NOT NULL,
+        batch_number INTEGER NOT NULL,
+        total_batches INTEGER NOT NULL,
+        batch_name VARCHAR(256),
+        target_version VARCHAR(32),
+        total_devices INTEGER NOT NULL,
+        devices_successful INTEGER NOT NULL,
+        devices_failed INTEGER NOT NULL,
+        overall_status VARCHAR(32) NOT NULL,
+        total_commands INTEGER NOT NULL,
+        commands_stable INTEGER NOT NULL,
+        commands_degraded INTEGER NOT NULL,
+        commands_failed INTEGER NOT NULL,
+        report_data JSONB NOT NULL,
+        pdf_content BYTEA,
+        created_at TIMESTAMP DEFAULT now(),
+        expires_at TIMESTAMP DEFAULT (now() + interval '90 days'),
+        accessed_at TIMESTAMP,
+        access_count INTEGER DEFAULT 0,
+        CONSTRAINT unique_ticket_batch UNIQUE (ticket_id, batch_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_comparison_reports_ticket ON comparison_reports(ticket_id);
+    CREATE INDEX IF NOT EXISTS idx_comparison_reports_batch ON comparison_reports(batch_id);
+    CREATE INDEX IF NOT EXISTS idx_comparison_reports_status ON comparison_reports(overall_status);
+    CREATE INDEX IF NOT EXISTS idx_comparison_reports_created ON comparison_reports(created_at);
+
+    CREATE VIEW dashboard_ticket_summary AS
+    SELECT
+        date_trunc('hour', created_at) AS hour_bucket,
+        date_trunc('day', created_at) AS day_bucket,
+        status, priority, problem_category, ticket_source, customer_id,
+        count(*) AS ticket_count,
+        count(*) FILTER (WHERE resolved_at IS NOT NULL) AS resolved_count,
+        avg(EXTRACT(epoch FROM (resolved_at - created_at)) / 60) FILTER (WHERE resolved_at IS NOT NULL) AS avg_resolution_minutes,
+        min(created_at) AS first_ticket_at,
+        max(created_at) AS last_ticket_at
+    FROM tickets
+    WHERE created_at >= (now() - interval '30 days')
+    GROUP BY hour_bucket, day_bucket, status, priority, problem_category, ticket_source, customer_id;
+
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO cisco;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cisco;
+
+    -- ============================================
+    -- io_agent database
+    -- ============================================
+    \c io_agent
+
+    CREATE OR REPLACE FUNCTION update_updated_at_column() RETURNS trigger AS $$
+    BEGIN
+        NEW.updated_at = CURRENT_TIMESTAMP;
+        RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE OR REPLACE FUNCTION cleanup_expired_sessions() RETURNS void AS $$
+    BEGIN
+        DELETE FROM user_sessions WHERE expires_at < CURRENT_TIMESTAMP;
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE OR REPLACE FUNCTION cleanup_guest_and_expired_sessions()
+    RETURNS TABLE(deleted_sessions INTEGER, deleted_io_sessions INTEGER, message TEXT) AS $$
+    DECLARE
+        v_deleted_sessions INTEGER;
+        v_deleted_io_sessions INTEGER;
+    BEGIN
+        DELETE FROM user_sessions WHERE expires_at < CURRENT_TIMESTAMP;
+        GET DIAGNOSTICS v_deleted_sessions = ROW_COUNT;
+        DELETE FROM user_io_sessions WHERE user_id IS NULL;
+        GET DIAGNOSTICS v_deleted_io_sessions = ROW_COUNT;
+        RETURN QUERY SELECT v_deleted_sessions, v_deleted_io_sessions,
+            format('Cleaned up %s expired sessions and %s orphaned IO sessions',
+                   v_deleted_sessions, v_deleted_io_sessions);
+    END;
+    $$ LANGUAGE plpgsql;
+
+    CREATE TABLE IF NOT EXISTS users (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        username VARCHAR(100) UNIQUE NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        full_name VARCHAR(255),
+        is_active BOOLEAN DEFAULT true,
+        is_verified BOOLEAN DEFAULT false,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        last_login TIMESTAMP,
+        role VARCHAR(50) DEFAULT 'user'
+    );
+    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+    CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
+
+    CREATE TABLE IF NOT EXISTS user_sessions (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        token VARCHAR(255) UNIQUE NOT NULL,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_at TIMESTAMP NOT NULL,
+        ip_address INET,
+        user_agent TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_token ON user_sessions(token);
+    CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id ON user_sessions(user_id);
+
+    CREATE TABLE IF NOT EXISTS user_io_sessions (
+        id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        session_id VARCHAR(255) UNIQUE NOT NULL,
+        ticket_id VARCHAR(255),
+        status VARCHAR(50) DEFAULT 'active',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        completed_at TIMESTAMP,
+        metadata JSONB DEFAULT '{}'
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_io_sessions_session_user ON user_io_sessions(session_id, user_id);
+
+    CREATE TABLE IF NOT EXISTS tickets (
+        ticket_id VARCHAR(100) PRIMARY KEY,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        status VARCHAR(50) DEFAULT 'open',
+        priority VARCHAR(20) DEFAULT 'medium',
+        customer_id VARCHAR(100) NOT NULL,
+        service_id VARCHAR(100) NOT NULL,
+        a_end_location JSONB,
+        z_end_location JSONB,
+        customers_impacted INTEGER CHECK (customers_impacted >= 0),
+        frequency VARCHAR(20),
+        service_name VARCHAR(255),
+        problem_category VARCHAR(50),
+        when_started TIMESTAMP,
+        error_messages TEXT[],
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT tickets_priority_check CHECK (priority IN ('low','medium','high','critical'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_tickets_created_at ON tickets(created_at);
+    CREATE INDEX IF NOT EXISTS idx_tickets_customer_id ON tickets(customer_id);
+    CREATE INDEX IF NOT EXISTS idx_tickets_priority ON tickets(priority);
+    CREATE INDEX IF NOT EXISTS idx_tickets_service_id ON tickets(service_id);
+    CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
+
+    CREATE TRIGGER update_tickets_updated_at BEFORE UPDATE ON tickets
+        FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+    CREATE TABLE IF NOT EXISTS conversation_turns (
+        id UUID PRIMARY KEY,
+        session_id VARCHAR(255) NOT NULL,
+        agent_id VARCHAR(255) NOT NULL,
+        role VARCHAR(50) NOT NULL,
+        content TEXT NOT NULL,
+        "timestamp" TIMESTAMP NOT NULL,
+        metadata JSONB
+    );
+    CREATE INDEX IF NOT EXISTS idx_session_time ON conversation_turns(session_id, "timestamp");
+
+    CREATE TABLE IF NOT EXISTS memories (
+        id UUID PRIMARY KEY,
+        agent_id VARCHAR(255) NOT NULL,
+        memory_type VARCHAR(50) NOT NULL,
+        content JSONB NOT NULL,
+        metadata JSONB,
+        created_at TIMESTAMP NOT NULL,
+        accessed_at TIMESTAMP NOT NULL,
+        access_count INTEGER DEFAULT 0,
+        trace_id VARCHAR(255),
+        session_id VARCHAR(255)
+    );
+    CREATE INDEX IF NOT EXISTS idx_agent_memory ON memories(agent_id, memory_type);
+    CREATE INDEX IF NOT EXISTS idx_created ON memories(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_session ON memories(session_id);
+
+    CREATE TABLE IF NOT EXISTS ticket_reports (
+        ticket_id VARCHAR(50) PRIMARY KEY,
+        report_json JSONB NOT NULL,
+        pdf_content BYTEA,
+        created_at TIMESTAMP DEFAULT now(),
+        created_by VARCHAR(100) DEFAULT 'io-agent',
+        expires_at TIMESTAMP DEFAULT (now() + interval '30 days'),
+        accessed_at TIMESTAMP,
+        access_count INTEGER DEFAULT 0,
+        classification VARCHAR(50) DEFAULT 'COMPANY_CONFIDENTIAL'
+    );
+    CREATE INDEX IF NOT EXISTS idx_report_created ON ticket_reports(created_at);
+    CREATE INDEX IF NOT EXISTS idx_report_expires ON ticket_reports(expires_at);
+
+    CREATE TABLE IF NOT EXISTS os_upgrade_artifacts (
+        artifact_id VARCHAR(100) PRIMARY KEY,
+        ticket_id VARCHAR(50) NOT NULL,
+        artifact_type VARCHAR(50) NOT NULL,
+        artifact_data JSONB NOT NULL,
+        excel_content BYTEA,
+        created_at TIMESTAMP DEFAULT now(),
+        created_by VARCHAR(100) DEFAULT 'io-agent',
+        expires_at TIMESTAMP DEFAULT (now() + interval '30 days'),
+        accessed_at TIMESTAMP,
+        access_count INTEGER DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_os_artifact_ticket ON os_upgrade_artifacts(ticket_id);
+    CREATE INDEX IF NOT EXISTS idx_os_artifact_type ON os_upgrade_artifacts(artifact_type);
+    CREATE INDEX IF NOT EXISTS idx_os_artifact_expires ON os_upgrade_artifacts(expires_at);
+
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO cisco;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cisco;
+
+    -- ============================================
+    -- network_pools database
+    -- ============================================
+    \c network_pools
+
+    CREATE TABLE IF NOT EXISTS ip_pools (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        description TEXT,
+        pool_type VARCHAR(10) NOT NULL,
+        cidr VARCHAR(50) NOT NULL,
+        network_address VARCHAR(50) NOT NULL,
+        broadcast_address VARCHAR(50),
+        total_addresses VARCHAR(50) NOT NULL,
+        usable_addresses VARCHAR(50) NOT NULL,
+        next_available_index INTEGER,
+        created_at TIMESTAMPTZ DEFAULT now(),
+        updated_at TIMESTAMPTZ DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ix_ip_pools_name ON ip_pools(name);
+
+    CREATE TABLE IF NOT EXISTS ip_allocations (
+        id SERIAL PRIMARY KEY,
+        pool_id INTEGER NOT NULL REFERENCES ip_pools(id) ON DELETE CASCADE,
+        allocated_cidr VARCHAR(50) NOT NULL,
+        network_address VARCHAR(50) NOT NULL,
+        prefix_length INTEGER NOT NULL,
+        block_size INTEGER NOT NULL,
+        description TEXT,
+        allocated_to VARCHAR(255),
+        status VARCHAR(20),
+        allocated_at TIMESTAMPTZ DEFAULT now(),
+        released_at TIMESTAMPTZ
+    );
+
+    CREATE TABLE IF NOT EXISTS rtrd_pools (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        description TEXT,
+        pool_type VARCHAR(10) NOT NULL,
+        format_type INTEGER NOT NULL,
+        admin_value VARCHAR(50) NOT NULL,
+        range_start INTEGER NOT NULL,
+        range_end INTEGER NOT NULL,
+        next_available INTEGER,
+        created_at TIMESTAMPTZ DEFAULT now()
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS ix_rtrd_pools_name ON rtrd_pools(name);
+
+    CREATE TABLE IF NOT EXISTS rtrd_allocations (
+        id SERIAL PRIMARY KEY,
+        pool_id INTEGER NOT NULL REFERENCES rtrd_pools(id) ON DELETE CASCADE,
+        value VARCHAR(50) NOT NULL,
+        assigned_number INTEGER NOT NULL,
+        description TEXT,
+        allocated_to VARCHAR(255),
+        status VARCHAR(20),
+        allocated_at TIMESTAMPTZ DEFAULT now(),
+        released_at TIMESTAMPTZ
+    );
+
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO cisco;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cisco;
+
+    -- ============================================
+    -- pems_db database
+    -- ============================================
+    \c pems_db
+
+    CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+    CREATE TYPE approvalstatus AS ENUM ('PENDING','APPROVED','REJECTED');
+    CREATE TYPE eventstatus AS ENUM ('DRAFT','SUBMITTED','APPROVED_L1','APPROVED_L2','IN_PROGRESS','COMPLETED','REVERTED','POSTPONED','DEFERRED','REJECTED');
+    CREATE TYPE userrole AS ENUM ('USER','APPROVER_L1','APPROVER_L2','ADMIN');
+
+    CREATE TABLE IF NOT EXISTS users (
+        id UUID PRIMARY KEY,
+        username VARCHAR(50) UNIQUE NOT NULL,
+        email VARCHAR(100) UNIQUE NOT NULL,
+        password_hash VARCHAR(255) NOT NULL,
+        full_name VARCHAR(100),
+        role userrole NOT NULL,
+        is_active BOOLEAN,
+        created_at TIMESTAMP,
+        updated_at TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS planned_events (
+        id UUID PRIMARY KEY,
+        title VARCHAR(200) NOT NULL,
+        description TEXT,
+        scheduled_date DATE NOT NULL,
+        start_time TIME NOT NULL,
+        end_time TIME NOT NULL,
+        config_changes TEXT,
+        mop_content TEXT,
+        mop_file_path VARCHAR(255),
+        status eventstatus NOT NULL,
+        created_by UUID NOT NULL REFERENCES users(id),
+        created_at TIMESTAMP,
+        updated_at TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS ix_planned_events_status ON planned_events(status);
+
+    CREATE TABLE IF NOT EXISTS approvals (
+        id UUID PRIMARY KEY,
+        event_id UUID NOT NULL REFERENCES planned_events(id) ON DELETE CASCADE,
+        approver_id UUID REFERENCES users(id),
+        approval_level INTEGER NOT NULL,
+        status approvalstatus NOT NULL,
+        comments TEXT,
+        approved_at TIMESTAMP,
+        created_at TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS event_devices (
+        id UUID PRIMARY KEY,
+        event_id UUID NOT NULL REFERENCES planned_events(id) ON DELETE CASCADE,
+        device_id VARCHAR(100) NOT NULL,
+        device_name VARCHAR(200),
+        device_ip VARCHAR(45),
+        device_type VARCHAR(50),
+        device_location VARCHAR(100),
+        created_at TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS ix_event_devices_device_id ON event_devices(device_id);
+
+    CREATE TABLE IF NOT EXISTS event_history (
+        id UUID PRIMARY KEY,
+        event_id UUID NOT NULL REFERENCES planned_events(id) ON DELETE CASCADE,
+        previous_status VARCHAR(50),
+        new_status VARCHAR(50) NOT NULL,
+        changed_by UUID NOT NULL REFERENCES users(id),
+        change_reason TEXT,
+        changed_at TIMESTAMP
+    );
+
+    -- Grant pems_user and cisco access
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO pems_user;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO pems_user;
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO cisco;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cisco;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cisco;
+
+    -- ============================================
+    -- agent_flow_tickets database
+    -- ============================================
+    \c agent_flow_tickets
+
+    CREATE TABLE IF NOT EXISTS tickets (
+        id SERIAL PRIMARY KEY,
+        ticket_id VARCHAR(255) NOT NULL,
+        data JSONB,
+        "timestamp" TIMESTAMP,
+        correlation_id VARCHAR(255),
+        source TEXT,
+        destination TEXT,
+        prompt TEXT,
+        response TEXT,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_ticket_id ON tickets(ticket_id);
+    CREATE INDEX IF NOT EXISTS idx_timestamp ON tickets("timestamp");
+    CREATE INDEX IF NOT EXISTS idx_created_at ON tickets(created_at);
+    GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO cisco;
+    GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cisco;
+kind: ConfigMap
+metadata:
+  name: psql-init-scripts
+  namespace: default

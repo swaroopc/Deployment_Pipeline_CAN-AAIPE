@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: tbfc-eca-compare
+    component: app
+  name: tbfc-eca-compare
+  namespace: tbfc-eca-compare
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tbfc-eca-compare
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: tbfc-eca-compare
+        component: app
+    spec:
+      containers:
+        - env:
+            - name: TZ
+              value: Asia/Kolkata
+          envFrom:
+            - configMapRef:
+                name: tbfc-eca-compare-config
+            - secretRef:
+                name: tbfc-eca-compare-secrets
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:tbfc-eca-compare-v1.0.2
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            timeoutSeconds: 15
+          name: app
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 6
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: 1500m
+              memory: 1536Mi
+            requests:
+              cpu: 300m
+              memory: 320Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /var/cache/nginx
+              name: nginx-cache
+            - mountPath: /var/run
+              name: nginx-run
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      securityContext:
+        fsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - emptyDir: {}
+          name: nginx-cache
+        - emptyDir: {}
+          name: nginx-run

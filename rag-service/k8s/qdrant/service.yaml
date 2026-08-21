@@ -1,0 +1,63 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: qdrant
+    component: vector-db
+  name: qdrant-headless
+  namespace: rag-service
+spec:
+  ports:
+    - name: http
+      port: 6333
+      protocol: TCP
+      targetPort: 6333
+    - name: grpc
+      port: 6334
+      protocol: TCP
+      targetPort: 6334
+  selector:
+    app: qdrant
+    component: vector-db
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: qdrant
+    component: vector-db
+  name: qdrant-service
+  namespace: rag-service
+spec:
+  ports:
+    - name: http
+      port: 6333
+      protocol: TCP
+      targetPort: 6333
+    - name: grpc
+      port: 6334
+      protocol: TCP
+      targetPort: 6334
+  selector:
+    app: qdrant
+    component: vector-db
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: qdrant-ui
+  name: qdrant-ui-lb
+  namespace: rag-service
+spec:
+  ports:
+    - name: ui
+      nodePort: 32349
+      port: 6333
+      protocol: TCP
+      targetPort: 6333
+  selector:
+    app: qdrant
+  type: NodePort

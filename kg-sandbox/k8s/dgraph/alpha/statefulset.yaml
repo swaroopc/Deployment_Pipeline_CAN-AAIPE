@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dgraph-alpha
+  namespace: kg-sandbox
+spec:
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
+  podManagementPolicy: Parallel
+  replicas: 3
+  selector:
+    matchLabels:
+      app: dgraph-alpha
+  serviceName: dgraph-alpha
+  template:
+    metadata:
+      labels:
+        app: dgraph-alpha
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - crosswork-ai-vm6
+                      - crosswork-ai-vm7
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: dgraph-alpha
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      containers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              exec dgraph alpha \
+                --my=${POD_NAME}.dgraph-alpha.kg-sandbox.svc.cluster.local:7080 \
+                --zero=dgraph-zero-0.dgraph-zero.kg-sandbox.svc.cluster.local:5080,dgraph-zero-1.dgraph-zero.kg-sandbox.svc.cluster.local:5080,dgraph-zero-2.dgraph-zero.kg-sandbox.svc.cluster.local:5080 \
+                --security=whitelist=0.0.0.0/0
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:dgraph-0.1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /health?all
+              port: alpha-http
+            initialDelaySeconds: 30
+            timeoutSeconds: 5
+          name: dgraph-alpha
+          ports:
+            - containerPort: 7080
+              name: alpha-grpc-int
+              protocol: TCP
+            - containerPort: 8080
+              name: alpha-http
+              protocol: TCP
+            - containerPort: 9080
+              name: alpha-grpc
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health?all
+              port: alpha-http
+            initialDelaySeconds: 15
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: '2'
+              memory: 8Gi
+            requests:
+              cpu: '1'
+              memory: 4Gi
+          volumeMounts:
+            - mountPath: /dgraph
+              name: dgraph-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      initContainers:
+        - command:
+            - /bin/sh
+            - -c
+            - |
+              until nc -z dgraph-zero-0.dgraph-zero.kg-sandbox.svc.cluster.local 5080; do
+                echo "waiting for dgraph-zero-0:5080"
+                sleep 2
+              done
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:busybox-0.1
+          imagePullPolicy: IfNotPresent
+          name: wait-for-zero
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: dgraph-data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 50Gi
+        storageClassName: local-storage-sandbox

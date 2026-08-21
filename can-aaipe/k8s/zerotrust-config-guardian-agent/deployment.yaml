@@ -1,0 +1,172 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agent-type: zerotrust_config_guardian
+    app: zerotrust-config-guardian-agent
+  name: zerotrust-config-guardian-agent
+  namespace: can-aaipe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zerotrust-config-guardian-agent
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        agent-type: zerotrust_config_guardian
+        app: zerotrust-config-guardian-agent
+    spec:
+      containers:
+        - env:
+            - name: AGENT_TYPE
+              value: zerotrust_config_guardian
+            - name: AGENT_ENVIRONMENT
+              value: production
+            - name: KAFKA_BROKER
+              value: kafka-service.mcp-server.svc.cluster.local:9092
+            - name: KAFKA_AUTO_OFFSET_RESET
+              value: latest
+            - name: KAFKA_ENABLE_AUTO_COMMIT
+              value: 'true'
+            - name: LLM_PROVIDER
+              value: vllm
+            - name: LLM_CLIENT_PRIORITY
+              value: vllm
+            - name: USE_ACS
+              value: 'false'
+            - name: VLLM_BASE_URL
+              value: https://10.172.220.150/dnm/v1
+            - name: VLLM_MODEL
+              value: sp-DNM-exp-3-27b-it
+            - name: VLLM_API_KEY
+              value: dummy
+            - name: VLLM_TEMPERATURE
+              value: '0.0'
+            - name: VLLM_MAX_TOKENS
+              value: '15999'
+            - name: NSO_SERVER_URL
+              value: http://nso-mcp-server.mcp-server.svc.cluster.local:5001
+            - name: PEM_SERVER_URL
+              value: http://pems-mcp-server.mcp-server.svc.cluster.local:5002
+            - name: KG_SERVICE_URL
+              value: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+            - name: NSO_HOST
+              valueFrom:
+                secretKeyRef:
+                  key: nso-host
+                  name: specialist-agents-credentials
+            - name: NSO_PORT
+              valueFrom:
+                secretKeyRef:
+                  key: nso-port
+                  name: specialist-agents-credentials
+            - name: NSO_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: nso-username
+                  name: specialist-agents-credentials
+            - name: NSO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: nso-password
+                  name: specialist-agents-credentials
+            - name: PE_API_HOST
+              valueFrom:
+                secretKeyRef:
+                  key: pe-api-host
+                  name: specialist-agents-credentials
+            - name: PE_API_PORT
+              valueFrom:
+                secretKeyRef:
+                  key: pe-api-port
+                  name: specialist-agents-credentials
+            - name: PE_API_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: pe-api-username
+                  name: specialist-agents-credentials
+            - name: PE_API_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: pe-api-password
+                  name: specialist-agents-credentials
+            - name: ACS_AGENT_ID
+              value: zerotrust_config_guardian
+            - name: ACS_HOST
+              value: agent-config-service.default.svc.cluster.local
+            - name: ACS_PORT
+              value: '8080'
+            - name: AJMS_ENABLED
+              value: 'false'
+            - name: AJMS_API_URL
+              value: http://ajms.can-aaipe.svc.cluster.local:8090
+            - name: AJMS_TIMEOUT
+              value: '30'
+            - name: AJMS_HEARTBEAT_INTERVAL
+              value: '30'
+            - name: LANGCHAIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: langchain-api-key
+                  name: specialist-agents-credentials
+            - name: LANGCHAIN_TRACING_V2
+              value: 'true'
+            - name: LANGCHAIN_PROJECT
+              value: zerotrust_guardian
+            - name: LANGFUSE_PUBLIC_KEY
+              value: pk-lf-bf4ad91d-ab81-442a-8190-9405e54adc09
+            - name: LANGFUSE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: langfuse-secret-key
+                  name: specialist-agents-credentials
+            - name: LANGFUSE_BASE_URL
+              value: https://cloud.langfuse.com
+            - name: LANGFUSE_ENABLED
+              value: 'true'
+            - name: LANGFUSE_TAGS
+              value: agent:zerotrust_guardian,environment:production,category:compliance
+            - name: LANGFUSE_SESSION_ID
+              value: zerotrust-guardian-agent
+            - name: LOG_LEVEL
+              value: INFO
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:zerotrust_config_guardian-0.7
+          imagePullPolicy: Always
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - import sys; sys.exit(0)
+            initialDelaySeconds: 40
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: zerotrust-config-guardian-agent
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - import sys; sys.exit(0)
+            initialDelaySeconds: 30
+            timeoutSeconds: 10
+          resources:
+            limits:
+              cpu: '1'
+              memory: 2Gi
+            requests:
+              cpu: 200m
+              memory: 512Mi
+      nodeSelector:
+        kubernetes.io/arch: amd64

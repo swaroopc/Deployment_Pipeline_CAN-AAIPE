@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: agent-config-service
+  name: agent-config-service
+  namespace: default
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: agent-config-service
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: agent-config-service
+    service-type: loadbalancer
+  name: agent-config-service-lb
+  namespace: default
+spec:
+  ports:
+    - name: http
+      nodePort: 30589
+      port: 80
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: agent-config-service
+  type: NodePort

@@ -1,0 +1,108 @@
+apiVersion: v1
+data:
+  config.yaml: |
+    site_profile: J
+    auth:
+      enabled: true
+    source:
+      type: kg                # "file" | "nso" | "kg"
+      kg_url:   http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+      kg_limit: 8000
+      delegate: nso           # for type=kg only: how to actually pull configs
+      # NSO connection (used when type=nso or delegate=nso)
+      url:      http://10.58.237.38:8080
+      username: m2mcnc
+      verify_ssl: false
+      timeout: 30
+      max_workers: 32
+      retries: 2
+      # file source (only used when type=file)
+      data_root: /app/data
+      pattern: "*.txt"
+
+    mongo:
+      uri:     mongodb://config-drift-mongodb.config-drift-v3.svc.cluster.local:27017/?authSource=admin
+      db_name: config_drift_v3
+      collections:
+        parsed_blocks: parsed_blocks
+        drift_reports: drift_reports
+        runs:          runs
+      insert_batch_size:           1000
+      max_pool_size:               200
+      min_pool_size:               5
+      server_selection_timeout_ms: 5000
+      socket_timeout_ms:           60000
+      connect_timeout_ms:          10000
+      retry_writes:                true
+      app_name:                    drift-pipeline
+
+    retention:
+      scan_keep_count:           7    # how many recent scans to keep (drift_reports + runs)
+      parsed_blocks_keep_last:   7    # ⚠ heavy: only keep raw parsed blocks for the latest N runs
+                                       #   (older runs lose dashboard drill-down but keep trend stats)
+    detection:
+      min_scope_size: 10
+      targeted_min_scope_size: 5
+      service_grouping: true
+      hybrid_interface_grouping: true
+      gct_enabled: true
+      gct_below_floor: true
+    # ─────────────────────────────────────────────────────────────────────
+    # Severity — LLM-based drift severity classification.
+    # Currently DISABLED for first prod rollout. Flip enabled:true once
+    # cluster→vLLM connectivity is verified (curl https://10.172.220.150/dnm/v1/models).
+    # While disabled the pipeline still runs end-to-end; drifts simply show
+    # as UNCLASSIFIED in the dashboard.
+    # ─────────────────────────────────────────────────────────────────────
+    severity:
+      enabled: true
+      classifier_version: v1
+      cache_collection: severity_cache
+      batch_size: 20                    # drifts per LLM call
+      time_budget_sec: 1800             # hard ceiling for the whole step (30 min)
+      # "rare" drift_type covers ~95% of rows but each pattern hits only one
+      # device — device-specific noise that doesn't benefit from LLM classification.
+      # Skipped drifts get severity_source="skipped" (UNCLASSIFIED in dashboard).
+      skip_drift_types:
+        - rare
+      vllm:
+        base_url: "https://10.172.220.150/dnm/v1"
+        api_key:  "not-required"
+        model:    "sp-DNM-exp-3-27b-it"
+        timeout_sec: 60
+        max_concurrency: 8
+
+    # ─────────────────────────────────────────────────────────────────────
+    # Remediation — LLM-generated CLI fixes per drift, lazy on-demand.
+    # Currently DISABLED. When enabled, triggered when a user opens the
+    # Remediation Planning page or clicks download. Cached per pattern;
+    # safety validator rejects destructive commands (no router bgp, write
+    # erase, reload, etc.) before caching.
+    # ─────────────────────────────────────────────────────────────────────
+    remediation:
+      enabled: true
+      classifier_version: v1
+      cache_collection: remediation_cache
+      batch_size: 15                    # drifts per LLM call
+      time_budget_sec: 60               # hard ceiling per HTTP request
+      max_new_per_request: 20           # cap cache misses generated per click
+      vllm:
+        base_url: "https://10.172.220.150/dnm/v1"
+        api_key:  "not-required"
+        model:    "sp-DNM-exp-3-27b-it"
+        timeout_sec: 60
+        max_concurrency: 4
+kind: ConfigMap
+metadata:
+  name: config-drift-config
+  namespace: config-drift-v3
+---
+apiVersion: v1
+data:
+  CONFIG_PATH: /app/config/config.yaml
+  DRIFT_LOG_LEVEL: INFO
+  SECRETS_PATH: /app/config/secrets.yaml
+kind: ConfigMap
+metadata:
+  name: config-drift-env
+  namespace: config-drift-v3

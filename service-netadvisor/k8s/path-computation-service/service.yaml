@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: path-computation-service
+  name: path-computation-service
+  namespace: service-netadvisor
+spec:
+  ports:
+    - name: http
+      nodePort: 31888
+      port: 8888
+      protocol: TCP
+      targetPort: 8888
+  selector:
+    app: path-computation-service
+  type: NodePort

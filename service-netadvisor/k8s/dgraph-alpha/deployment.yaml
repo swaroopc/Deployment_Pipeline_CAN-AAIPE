@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dgraph-alpha
+  namespace: service-netadvisor
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: dgraph-alpha
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: dgraph-alpha
+    spec:
+      containers:
+        - env:
+            - name: DGRAPH_ROLE
+              value: alpha
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-dgraph-v0.1
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          name: dgraph-alpha
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+            - containerPort: 9080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - mountPath: /dgraph
+              name: dgraph-alpha-data
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      volumes:
+        - name: dgraph-alpha-data
+          persistentVolumeClaim:
+            claimName: dgraph-alpha-pvc

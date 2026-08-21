@@ -1,0 +1,10 @@
+apiVersion: v1
+data:
+  config.json: '{"mra_id": "mra-os-upgrade", "mra_type": "os-upgrade", "incident_id": "INC-2026-04-08-001",
+    "problem_context": {"description": "Network connectivity issues between sites A and B", "severity":
+    "high", "symptoms": ["High packet loss", "Intermittent connectivity", "Increased latency"], "affected_services":
+    ["MPLS", "L3VPN"]}}'
+kind: ConfigMap
+metadata:
+  name: mra-os-upgrade-config
+  namespace: can-aaipe

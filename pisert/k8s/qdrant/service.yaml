@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: qdrant
+  name: qdrant-lb
+  namespace: pisert
+spec:
+  ports:
+    - name: http
+      nodePort: 30333
+      port: 6333
+      protocol: TCP
+      targetPort: 6333
+    - name: grpc
+      nodePort: 30334
+      port: 6334
+      protocol: TCP
+      targetPort: 6334
+  selector:
+    app: qdrant
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: qdrant
+  name: qdrant-service
+  namespace: pisert
+spec:
+  ports:
+    - name: http
+      port: 6333
+      protocol: TCP
+      targetPort: 6333
+    - name: grpc
+      port: 6334
+      protocol: TCP
+      targetPort: 6334
+  selector:
+    app: qdrant
+  type: ClusterIP

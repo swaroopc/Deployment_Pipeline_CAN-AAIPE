@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: inspector
+    app.kubernetes.io/name: mcp-inspector
+  name: mcp-inspector
+  namespace: mcp-inspector
+spec:
+  ports:
+    - name: client-ui
+      nodePort: 32097
+      port: 6274
+      protocol: TCP
+      targetPort: client-ui
+    - name: proxy
+      nodePort: 32379
+      port: 6277
+      protocol: TCP
+      targetPort: proxy
+  selector:
+    app.kubernetes.io/name: mcp-inspector
+  type: NodePort

@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: mra-v6
+    version: v6.0.0
+  name: mra-v6
+  namespace: can-aaipe
+spec:
+  ports:
+    - name: http
+      nodePort: 31285
+      port: 8082
+      protocol: TCP
+      targetPort: 8082
+  selector:
+    app: mra-v6
+    version: v6.0.0
+  type: NodePort

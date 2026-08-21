@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: kg-sync-sequential
+    component: sync-oneshot
+    version: v1.0.0
+  name: kg-sync-sequential
+  namespace: kgupdate-v4
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kg-sync-sequential
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app: kg-sync-sequential
+        component: sync-oneshot
+    spec:
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: update-service-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-sync-sequential-8.9.1
+          imagePullPolicy: Always
+          name: kg-sync-sequential
+          resources:
+            limits:
+              cpu: '1'
+              memory: 2Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+            runAsUser: 1000
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      serviceAccountName: kgupdate-v4-sa

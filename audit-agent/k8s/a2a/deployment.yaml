@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: audit-agent-a2a
+    component: backend
+  name: audit-agent-a2a
+  namespace: audit-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: audit-agent-a2a
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: audit-agent-a2a
+        storage-group: audit-reports
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: storage-group
+                    operator: In
+                    values:
+                      - audit-reports
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - env:
+            - name: A2A_HOST
+              value: 0.0.0.0
+            - name: A2A_PORT
+              value: '10008'
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: aws-access-key-id
+                  name: audit-agent-secrets
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: aws-secret-access-key
+                  name: audit-agent-secrets
+            - name: MONGODB_URI
+              valueFrom:
+                secretKeyRef:
+                  key: mongodb-uri
+                  name: audit-agent-secrets
+            - name: NSO_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: nso-username
+                  name: audit-agent-secrets
+            - name: NSO_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: nso-password
+                  name: audit-agent-secrets
+          envFrom:
+            - configMapRef:
+                name: audit-agent-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:audit-a2a-8.4
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /.well-known/agent-card.json
+              port: 10008
+            initialDelaySeconds: 15
+            periodSeconds: 300
+            timeoutSeconds: 30
+          name: audit-agent-a2a
+          ports:
+            - containerPort: 10008
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /.well-known/agent-card.json
+              port: 10008
+            initialDelaySeconds: 15
+            periodSeconds: 300
+            timeoutSeconds: 30
+          resources:
+            limits:
+              cpu: '2'
+              memory: 4Gi
+            requests:
+              cpu: 600m
+              memory: 1Gi
+          volumeMounts:
+            - mountPath: /app/reports
+              name: audit-storage-volume
+            - mountPath: /app/logs
+              name: audit-logs-volume
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      securityContext:
+        fsGroup: 1000
+      volumes:
+        - hostPath:
+            path: /data/audit-reports
+            type: DirectoryOrCreate
+          name: audit-storage-volume
+        - emptyDir: {}
+          name: audit-logs-volume

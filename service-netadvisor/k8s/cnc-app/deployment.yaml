@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: cnc-app
+    component: web-dashboard
+    environment: production
+  name: cnc-app
+  namespace: service-netadvisor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cnc-app
+      component: web-dashboard
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: cnc-app
+        component: web-dashboard
+        environment: production
+    spec:
+      containers:
+        - env:
+            - name: DGRAPH_HOST
+              value: dgraph-alpha
+            - name: DGRAPH_PORT
+              value: '8080'
+            - name: BACKEND_PORT
+              value: '8003'
+            - name: FRONTEND_PORT
+              value: '8082'
+            - name: MONGODB_HOST
+              value: mongodb-service.default
+            - name: MONGODB_PORT
+              value: '27017'
+            - name: MONGODB_USER
+              value: admin
+            - name: MONGODB_PASSWORD
+              value: mongopassword
+            - name: PATH_COMPUTATION_HOST
+              value: path-computation-service.service-netadvisor
+            - name: PATH_COMPUTATION_PORT
+              value: '8888'
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:cnc-services-app-1.0
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8003
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+          name: cnc-services-app
+          ports:
+            - containerPort: 8003
+              name: backend
+              protocol: TCP
+            - containerPort: 8082
+              name: frontend
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8003
+            initialDelaySeconds: 10
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 200m
+              memory: 256Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret

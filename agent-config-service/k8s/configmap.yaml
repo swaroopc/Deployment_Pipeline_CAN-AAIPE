@@ -1,0 +1,177 @@
+apiVersion: v1
+data:
+  kafka-env.sh: |
+    #!/bin/bash
+    export KAFKA_BOOTSTRAP_SERVERS="${KAFKA_BOOTSTRAP_SERVERS:-kafka-service.mcp-server.svc.cluster.local:9092}"
+    export KAFKA_LOG_TOPIC="${KAFKA_LOG_TOPIC:-logs}"
+    export ENABLE_KAFKA_LOGGING="${ENABLE_KAFKA_LOGGING:-true}"
+  kafka.properties: |
+    bootstrap.servers=kafka-service.mcp-server.svc.cluster.local:9092
+    log.topic=logs
+    acks=1
+    retries=3
+    batch.size=16384
+    linger.ms=10
+    buffer.memory=33554432
+kind: ConfigMap
+metadata:
+  name: agent-config-kafka
+  namespace: default
+---
+apiVersion: v1
+data:
+  llm-config.json: |
+    {
+      "default_provider": "vllm",
+      "providers": {
+        "vllm": {
+          "provider": "vllm",
+          "models": [
+            "GPT-OSS-20B"
+          ],
+          "default_model": "GPT-OSS-20B",
+          "base_url": "http://3.222.117.209:8004/v1",
+          "additional_params": {
+            "max_tokens": 4096,
+            "temperature": 0.7
+          }
+        },
+        "anthropic": {
+          "provider": "anthropic",
+          "models": [
+            "claude-opus-4",
+            "claude-sonnet-4",
+            "claude-3-5-sonnet-20241022",
+            "claude-3-opus-20240229",
+            "claude-3-sonnet-20240229",
+            "claude-3-haiku-20240307"
+          ],
+          "default_model": "claude-opus-4",
+          "base_url": "https://api.anthropic.com",
+          "additional_params": {
+            "max_tokens": 8192,
+            "temperature": 0.7,
+            "anthropic-version": "2023-06-01"
+          }
+        },
+        "openai": {
+          "provider": "openai",
+          "models": [
+            "gpt-4.5-preview",
+            "gpt-4.1",
+            "o1-preview",
+            "o1-mini",
+            "gpt-4-turbo-2024-04-09",
+            "gpt-4-turbo-preview",
+            "gpt-4-turbo",
+            "gpt-4-0125-preview",
+            "gpt-4-1106-preview",
+            "gpt-4",
+            "gpt-4-32k",
+            "gpt-3.5-turbo-0125",
+            "gpt-3.5-turbo"
+          ],
+          "default_model": "gpt-4.5-preview",
+          "base_url": "https://api.openai.com/v1",
+          "additional_params": {
+            "max_tokens": 4096,
+            "temperature": 0.7
+          }
+        },
+        "groq": {
+          "provider": "groq",
+          "models": [
+            "llama-4-scout",
+            "qwen-3-32b",
+            "kimi-k2",
+            "playai-tts"
+          ],
+          "default_model": "llama-4-scout",
+          "base_url": "https://api.groq.com/openai/v1",
+          "additional_params": {
+            "max_tokens": 8192,
+            "temperature": 0.7
+          }
+        },
+        "huggingface": {
+          "provider": "huggingface",
+          "models": [
+            "msmarco-bert-base-dot-v5",
+            "colbert-ir/colbertv2.0",
+            "google/t5-v1_1-base"
+          ],
+          "default_model": "google/t5-v1_1-base",
+          "base_url": "https://api-inference.huggingface.co/models",
+          "additional_params": {
+            "max_tokens": 4096,
+            "temperature": 0.7
+          }
+        },
+        "bedrock": {
+          "provider": "bedrock",
+          "models": [
+            "anthropic.claude-3-5-sonnet-20240620-v1:0"
+          ],
+          "default_model": "anthropic.claude-3-5-sonnet-20240620-v1:0",
+          "base_url": "https://bedrock-runtime.ap-southeast-1.amazonaws.com",
+          "additional_params": {
+            "max_tokens": 4096,
+            "temperature": 0.7,
+            "aws_region": "ap-southeast-1"
+          }
+        },
+        "cohere": {
+          "provider": "cohere",
+          "models": [
+            "command-r-plus",
+            "command-r",
+            "command",
+            "command-light"
+          ],
+          "default_model": "command-r",
+          "base_url": "https://api.cohere.ai",
+          "additional_params": {
+            "max_tokens": 4096,
+            "temperature": 0.7
+          },
+          "reranking_enabled": true,
+          "reranking_models": [
+            "rerank-english-v3.0",
+            "rerank-multilingual-v3.0"
+          ],
+          "embedding_models": [
+            "embed-english-v3.0",
+            "embed-multilingual-v3.0"
+          ]
+        }
+      },
+      "fallback_providers": ["anthropic", "openai", "groq", "bedrock", "huggingface", "cohere"],
+      "reasoning_config": {
+        "enabled": true,
+        "default_reasoning_provider": "openai",
+        "reasoning_models": {
+          "bedrock": ["anthropic.claude-3-5-sonnet-20240620-v1:0"],
+          "openai": ["gpt-4.5-preview", "o1-preview", "o1-mini", "gpt-4.1"],
+          "anthropic": ["claude-opus-4", "claude-sonnet-4", "claude-3-5-sonnet-20241022"],
+          "groq": ["llama-4-scout", "qwen-3-32b", "kimi-k2"],
+          "cohere": ["command-r-plus", "command-r"]
+        },
+        "use_reasoning_for": ["complex_problems", "multi_step_tasks", "code_generation", "mathematical_problems"],
+        "reasoning_parameters": {
+          "o1-preview": {
+            "temperature": 1,
+            "max_reasoning_tokens": 32768,
+            "max_completion_tokens": 4096
+          },
+          "o1-mini": {
+            "temperature": 1,
+            "max_reasoning_tokens": 65536,
+            "max_completion_tokens": 4096
+          }
+        }
+      }
+    }
+kind: ConfigMap
+metadata:
+  name: agent-config-llm-providers
+  namespace: default

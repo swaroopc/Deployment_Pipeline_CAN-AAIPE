@@ -1,0 +1,229 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: agent-config-service
+    version: v4.0.6
+  name: agent-config-service
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-config-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: agent-config-service
+        version: v4.0.6
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - agent-config-service
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+      containers:
+        - args:
+            - cd src && uvicorn main:app --host 0.0.0.0 --port 8080
+          command:
+            - sh
+            - -c
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  key: database-url
+                  name: agent-config-db-secret
+                  optional: false
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: postgres-password
+                  name: agent-config-db-secret
+            - name: POSTGRES_HOST
+              value: postgres-service.default.svc.cluster.local
+            - name: POSTGRES_PORT
+              value: '5432'
+            - name: POSTGRES_DB
+              value: agent_config
+            - name: MONGODB_USER
+              value: admin
+            - name: MONGODB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: mongodb-password
+                  name: mongodb-secret
+                  optional: true
+            - name: MONGODB_HOST
+              value: mongodb-service.default.svc.cluster.local
+            - name: MONGODB_PORT
+              value: '27017'
+            - name: MONGODB_URL
+              value: mongodb://mongodb-service.default.svc.cluster.local:27017
+            - name: PORT
+              value: '8080'
+            - name: LOG_LEVEL
+              value: INFO
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: kafka-service.mcp-server.svc.cluster.local:9092
+            - name: KAFKA_LOG_TOPIC
+              value: logs
+            - name: REDIS_URL
+              value: redis://redis-service.default.svc.cluster.local:6379
+            - name: ASYNCPG_CONNECT_TIMEOUT
+              value: '600'
+            - name: ASYNCPG_COMMAND_TIMEOUT
+              value: '120'
+            - name: SQLALCHEMY_POOL_SIZE
+              value: '5'
+            - name: SQLALCHEMY_MAX_OVERFLOW
+              value: '10'
+            - name: SQLALCHEMY_POOL_TIMEOUT
+              value: '60'
+            - name: DATABASE_CONNECT_TIMEOUT
+              value: '600'
+            - name: SQLALCHEMY_POOL_PRE_PING
+              value: 'true'
+            - name: SQLALCHEMY_POOL_RECYCLE
+              value: '3600'
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: anthropic-api-key
+                  name: agent-config-api-keys
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: openai-api-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: GROQ_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: groq-api-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: HUGGINGFACE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: huggingface-api-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: COHERE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: cohere-api-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: google-api-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: LLM_MAX_TOKENS
+              value: '128000'
+            - name: VLLM_MODEL
+              value: sp-DNM-exp-3-27b-it
+            - name: VLLM_API_KEY
+              value: not-required
+            - name: VLLM_BASE_URL
+              value: https://10.172.220.150/dnm/v1
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: aws-access-key-id
+                  name: agent-config-api-keys
+                  optional: true
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: aws-secret-access-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: AWS_REGION
+              value: ap-southeast-1
+            - name: BEDROCK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: bedrock-api-key
+                  name: agent-config-api-keys
+                  optional: true
+            - name: DISABLE_K8S_DISCOVERY
+              value: 'false'
+            - name: RAG_SERVICE_URL
+              value: http://rag-service-cloud.rag-service.svc.cluster.local:80
+            - name: AJMS_SERVICE_URL
+              value: http://ajms.can-aaipe.svc.cluster.local:8090
+            - name: KG_SERVICE_URL
+              value: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+            - name: MCP_SERVER_URL
+              value: http://mcp-server.mcp-server.svc.cluster.local:5000
+            - name: NSO_MCP_SERVER_URL
+              value: http://nso-mcp-server.mcp-server.svc.cluster.local:5001/mcp
+            - name: NSO_MCP_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: nso-mcp-credentials
+                  optional: true
+            - name: NSO_MCP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: nso-mcp-credentials
+                  optional: true
+            - name: KG_SCHEDULER_URL
+              value: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+            - name: AGENT_DIRECTORY_URL
+              value: http://agent-directory-service.agent-directory.svc.cluster.local:8000
+            - name: DGRAPH_URL
+              value: http://dgraph-alpha.kgupdate-v4.svc.cluster.local:8080
+            - name: MRA_URL
+              value: http://mra-v3-0-1-1106.mra-v3-0-1-1106.svc.cluster.local:8082
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:acs-0.2
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 30
+          name: agent-config-service
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            timeoutSeconds: 30
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 512Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret
+      serviceAccountName: agent-config-service

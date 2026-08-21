@@ -1,0 +1,198 @@
+apiVersion: v1
+data:
+  default_registry.json: "{\n  \"transport-troubleshooting\": {\n    \"mra-transport-v1\": {\n      \"\
+    agent_id\": \"mra-transport-v1\",\n      \"category\": \"mra\",\n      \"name\": \"Mra Transport V1\"\
+    ,\n      \"capability\": \"Orchestrates troubleshooting of ACTIVE transport network issues including\
+    \ routing problems, connectivity failures, link outages, and packet loss. Coordinates specialist agents\
+    \ (BGP, ISIS, L1, L2, QoS) to diagnose and resolve current network incidents end-to-end.\",\n    \
+    \  \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-agent-0.4\",\n \
+    \     \"version\": \"latest\",\n      \"updated_at\": \"2026-01-21T14:25:18.145370\"\n    }\n  },\n\
+    \  \"transport-rca\": {\n    \"mra-transport-rca-v1\": {\n      \"agent_id\": \"mra-transport-rca-v1\"\
+    ,\n      \"category\": \"mra\",\n      \"name\": \"Mra Transport Rca V1\",\n      \"capability\":\
+    \ \"Performs root cause analysis for PAST or RESOLVED transport network incidents where symptoms are\
+    \ no longer active but the underlying cause needs investigation. Analyzes historical data, correlates\
+    \ events, and identifies why failures occurred.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-rca-0.1\"\
+    ,\n      \"version\": \"latest\",\n      \"updated_at\": \"2026-01-20T07:23:00.384374\"\n    }\n \
+    \ },\n  \"transport-customer-experience\": {\n    \"mra-transport-cx-v1\": {\n      \"agent_id\":\
+    \ \"mra-transport-cx-v1\",\n      \"category\": \"mra\",\n      \"name\": \"Mra Transport Cx V1\"\
+    ,\n      \"capability\": \"Analyzes customer experience and service quality metrics for transport\
+    \ networks. Evaluates end-to-end service delivery, identifies degradation patterns, and assesses impact\
+    \ on customer SLAs.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-southeast-1.amazonaws.com/apj/can-aaipe:mra-cx-1.0.0\"\
+    ,\n      \"version\": \"latest\",\n      \"updated_at\": \"2025-12-25T12:21:13.890220\"\n    }\n \
+    \ },\n  \"os-upgrade\": {\n    \"mra-os-upgrade-v1\": {\n      \"agent_id\": \"mra-os-upgrade-v1\"\
+    ,\n      \"category\": \"mra\",\n      \"name\": \"Mra Os Upgrade V1\",\n      \"capability\": \"\
+    Manages IOS XR operating system upgrade workflows including OS version compliance checking, upgrade\
+    \ planning, vulnerability-driven patching, and coordinating pre-check and post-check validation steps.\"\
+    ,\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-os-agent-0.1\"\
+    ,\n      \"version\": \"latest\",\n      \"updated_at\": \"2025-12-25T12:21:31.276616\"\n    }\n \
+    \ },\n  \"specialist_l3vpn\": {\n    \"l3vpn-agent\": {\n      \"agent_id\": \"l3vpn-agent\",\n  \
+    \    \"category\": \"specialist\",\n      \"name\": \"L3VPN Agent\",\n      \"capability\": \"Troubleshoots\
+    \ Layer 3 VPN issues including VRF configuration validation, MP-BGP VPNv4/v6 route analysis, route\
+    \ target import/export verification, PE-CE routing diagnostics, MPLS label path verification, and\
+    \ L3VPN data plane connectivity testing.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:l3vpn-agent-1.1.0\"\
+    ,\n      \"version\": \"1.1.0\",\n      \"updated_at\": \"2026-03-04T07:02:44.425665\"\n    }\n  },\n\
+    \  \"specialist_qos\": {\n    \"qos-agent\": {\n      \"agent_id\": \"qos-agent\",\n      \"category\"\
+    : \"specialist\",\n      \"name\": \"QoS Agent\",\n      \"capability\": \"Diagnoses Quality of Service\
+    \ issues including QoS policy analysis, traffic classification and marking verification, queuing and\
+    \ scheduling diagnostics, policing and shaping configuration, congestion monitoring, trust boundary\
+    \ validation, and hardware QoS programming verification.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:qos-agent-1.1.0\"\
+    ,\n      \"version\": \"1.1.0\",\n      \"updated_at\": \"2026-01-14T07:02:47.629424\"\n    }\n  },\n\
+    \  \"specialist_l2vpn\": {\n    \"l2vpn-agent\": {\n      \"agent_id\": \"l2vpn-agent\",\n      \"\
+    category\": \"specialist\",\n      \"name\": \"L2VPN Agent\",\n      \"capability\": \"Troubleshoots\
+    \ Layer 2 VPN issues including VPLS/VPWS instance analysis, pseudowire signaling diagnostics (LDP/BGP),\
+    \ xconnect and bridge-domain verification, L2VPN data plane path tracing, and AC/PW status validation.\"\
+    ,\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:l2vpn-agent-1.1.0\"\
+    ,\n      \"version\": \"1.1.0\",\n      \"updated_at\": \"2026-01-14T07:02:42.465990\"\n    }\n  },\n\
+    \  \"specialist_l2\": {\n    \"l2-agent\": {\n      \"agent_id\": \"l2-agent\",\n      \"category\"\
+    : \"specialist\",\n      \"name\": \"L2 Agent\",\n      \"capability\": \"Diagnoses Layer 2 switching\
+    \ issues including VLAN configuration and trunking analysis, MAC address table diagnostics, Spanning\
+    \ Tree Protocol (STP/RSTP/MST) verification, EtherChannel/LAG bundle analysis, L2 interface error\
+    \ detection, and broadcast storm troubleshooting.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:l2-agent-2.5.0\"\
+    ,\n      \"version\": \"2.5.0\",\n      \"updated_at\": \"2026-03-17T00:00:00.000000\"\n    }\n  },\n\
+    \  \"specialist_l1\": {\n    \"l1-agent\": {\n      \"agent_id\": \"l1-agent\",\n      \"category\"\
+    : \"specialist\",\n      \"name\": \"L1 Agent\",\n      \"capability\": \"Troubleshoots Layer 1 physical\
+    \ connectivity issues including interface status and error analysis, optical transceiver (SFP/QSFP)\
+    \ power level diagnostics, fiber and cable connectivity verification, CRC/input/output error investigation,\
+    \ and physical port configuration validation.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:l1-agent-2.5.0\"\
+    ,\n      \"version\": \"2.5.0\",\n      \"updated_at\": \"2026-01-14T07:02:33.265750\"\n    }\n  },\n\
+    \  \"specialist_isis\": {\n    \"isis-agent\": {\n      \"agent_id\": \"isis-agent\",\n      \"category\"\
+    : \"specialist\",\n      \"name\": \"ISIS Agent\",\n      \"capability\": \"Diagnoses IS-IS routing\
+    \ protocol issues including IS-IS adjacency formation and state analysis, LSDB consistency verification,\
+    \ SPF computation and path diagnostics, IS-IS metric and topology analysis, and IS-IS authentication\
+    \ troubleshooting.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:isisv2-agent-0.1\"\
+    ,\n      \"version\": \"0.1\",\n      \"updated_at\": \"2026-03-17T00:00:00.000000\"\n    }\n  },\n\
+    \  \"specialist_ptpsync\": {\n    \"ptpsync-agent\": {\n      \"agent_id\": \"ptpsync-agent\",\n \
+    \     \"category\": \"specialist\",\n      \"name\": \"PTPSync Agent\",\n      \"capability\": \"\
+    Diagnoses PTP (Precision Time Protocol) and network synchronization issues including clock state analysis\
+    \ (FREERUN, HOLDOVER, ACQUIRING), clock drift and frequency offset detection, SyncE lock state and\
+    \ ESMC/SSM quality level analysis, timing loop detection, grandmaster clock evaluation, holdover capacity\
+    \ assessment, and timing cascade impact on upper-layer protocols.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ptpsync-agent-1.3.0\"\
+    ,\n      \"version\": \"1.3.0\",\n      \"updated_at\": \"2026-03-17T00:00:00.000000\"\n    }\n  },\n\
+    \  \"specialist_multicast\": {\n    \"multicast-agent\": {\n      \"agent_id\": \"multicast-agent\"\
+    ,\n      \"category\": \"specialist\",\n      \"name\": \"Multicast Agent\",\n      \"capability\"\
+    : \"Diagnoses multicast routing and forwarding issues including PIM neighbor adjacency analysis, IGMP/MLD\
+    \ group membership verification, multicast route (S,G) and (*,G) state validation, RPF check failures,\
+    \ rendezvous point configuration, MRIB/MFIB forwarding table analysis, multicast VRF-specific diagnostics,\
+    \ and multicast traffic flow path tracing across the network.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:multicast-agent-1.1.0\"\
+    ,\n      \"version\": \"1.1.0\",\n      \"updated_at\": \"2026-03-17T00:00:00.000000\"\n    }\n  },\n\
+    \  \"specialist_bgp\": {\n    \"bgp-agent\": {\n      \"agent_id\": \"bgp-agent\",\n      \"category\"\
+    : \"specialist\",\n      \"name\": \"BGP Agent\",\n      \"capability\": \"Troubleshoots BGP routing\
+    \ issues including BGP neighbor session establishment and state analysis, BGP route advertisement\
+    \ and prefix verification, path selection and best path analysis, route policy and filtering diagnostics,\
+    \ and BGP convergence troubleshooting.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:bgp-agent-1.6.0\"\
+    ,\n      \"version\": \"1.6.0\",\n      \"updated_at\": \"2026-01-14T07:02:29.042168\"\n    }\n  },\n\
+    \  \"specialist_linkdown\": {\n    \"linkdown-agent\": {\n      \"agent_id\": \"linkdown-agent\",\n\
+    \      \"category\": \"specialist\",\n      \"name\": \"Link-Down Agent\",\n      \"capability\":\
+    \ \"Troubleshoots interface/link-down alarms on Cisco IOS-XR and IOS-XE routers: confirms the failure\
+    \ bilaterally (both ends), isolates the layer and names a physical/L1 root-cause class C1-C9 with\
+    \ confidence, classifies stability (stable-down/flapping/recovered/chronic), and correlates dependent\
+    \ BFD/IS-IS/LDP/RSVP-TE/BGP alarms — explicitly listing the alarms NOT explained by the link event.\"\
+    ,\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:linkdown-agent-0.4\"\
+    ,\n      \"version\": \"0.4\",\n      \"updated_at\": \"2026-07-27T00:00:00.000000\"\n    }\n  },\n\
+    \  \"specialist_nodedown\": {\n    \"nodedown-agent\": {\n      \"agent_id\": \"nodedown-agent\",\n\
+    \      \"category\": \"specialist\",\n      \"name\": \"Node-Down Agent\",\n      \"capability\":\
+    \ \"Diagnoses NODE_DOWN / device-unreachable events (SNMP and SSH both timing out) on Cisco IOS-XR\
+    \ and IOS-XE routers: confirms the node or site is genuinely down rather than a single link or agent\
+    \ misconfiguration, assesses the blast radius from KG topology and peer-side state (affected IS-IS\
+    \ adjacencies, BFD/LDP/RSVP-TE/BGP sessions, and downstream links and services), correlates the resulting\
+    \ alarm storm to the node event, distinguishes a full node/site outage from an isolated link failure,\
+    \ and recommends power/console/field-dispatch and node-down-runbook actions.\",\n      \"image_url\"\
+    : \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:nodedown-agent-0.2\",\n      \"version\"\
+    : \"0.2\",\n      \"updated_at\": \"2026-07-27T00:00:00.000000\"\n    }\n  },\t\n  \"specialist_intentdrivenusecase8\"\
+    : {\n    \"intentdrivenusecase8-agent\": {\n      \"agent_id\": \"intentdrivenusecase8-agent\",\n\
+    \      \"category\": \"specialist\",\n      \"name\": \"Intentdrivenusecase8 Agent\",\n      \"capability\"\
+    : \"Conversational intent-driven configuration agent that gathers requirements through automated Q&A,\
+    \ generates NSO JSON configuration based on the user's intent and information gathered and deploys\
+    \ the configuration\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:specialist-intentdrivenusecase8-agent-vllm-0.2\"\
+    ,\n      \"version\": \"0.2\",\n      \"updated_at\": \"2026-01-14T08:16:36.186885\"\n    }\n  },\n\
+    \  \"specialist_intentdriven\": {\n    \"intentdriven-agent\": {\n      \"agent_id\": \"intentdriven-agent\"\
+    ,\n      \"category\": \"specialist\",\n      \"name\": \"Intentdriven Agent\",\n      \"capability\"\
+    : \"Generates network device configurations based on user intent and remediation recommendations.\
+    \ Translates high-level network design intent into IOS XR CLI configuration snippets for deployment\
+    \ and remediation actions.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:intentdriven-agent-0.1\"\
+    ,\n      \"version\": \"0.1\",\n      \"updated_at\": \"2026-01-14T08:16:36.186885\"\n    }\n  },\n\
+    \  \"specialist_precheck\": {\n    \"precheck-agent\": {\n      \"agent_id\": \"precheck-agent\",\n\
+    \      \"category\": \"specialist\",\n      \"name\": \"PreCheck Agent\",\n      \"capability\": \"\
+    Validates device readiness before IOS XR OS upgrade by executing predefined pre-check commands. Verifies\
+    \ disk space, memory, running processes, configuration state, and hardware compatibility to ensure\
+    \ safe upgrade execution.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-southeast-1.amazonaws.com/apj/can-aaipe:precheck-agent-v4.0.7\"\
+    ,\n      \"version\": \"4.0.5\",\n      \"updated_at\": \"2026-01-14T08:35:52.892950\"\n    }\n  },\n\
+    \  \"specialist_postcheck\": {\n    \"postcheck-agent\":{\n      \"agent_id\": \"postcheck-agent\"\
+    ,\n      \"category\": \"specialist\",\n      \"name\": \"PostCheck Agent\",\n      \"capability\"\
+    : \"Validates successful completion of IOS XR OS upgrade by executing post-upgrade verification commands.\
+    \ Confirms correct OS version, service availability, routing protocol convergence, and interface status\
+    \ after upgrade.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-southeast-1.amazonaws.com/apj/can-aaipe:postcheck-agent-v4.0.7\"\
+    ,\n      \"version\": \"4.0.5\",\n      \"updated_at\": \"2026-01-14T10:35:52.892950\"\n    }\n  },\n\
+    \  \"specialist_fault\":{\n    \"fault-rca-agent\":{\n      \"agent_id\": \"fault-rca-agent\",\n \
+    \     \"category\": \"specialist\",\n      \"name\": \"FaultRca Agent\",\n      \"capability\": \"\
+    Performs root cause analysis for network fault events and alarms. Correlates fault signals, analyzes\
+    \ event timelines, identifies failure patterns, and determines the underlying cause of network incidents.\"\
+    ,\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:fault_rca-agent-0.1\"\
+    ,\n      \"version\": \"0.1\",\n      \"updated_at\": \"2026-01-19T10:35:52.892950\"\n    }\n  },\n\
+    \  \"specialist_generic\": {\n    \"generic-agent\": {\n      \"agent_id\": \"generic-agent\",\n \
+    \     \"category\": \"specialist\",\n      \"name\": \"Generic Agent\",\n      \"capability\": \"\
+    Multi-protocol network troubleshooting agent for UC-2 (User-Reported Problem). Analyzes syslogs, detects\
+    \ protocol issues (BGP, OSPF, ISIS, L1/L2, Routing, VLAN), executes MCP tools for operational and\
+    \ configuration data collection, and generates comprehensive RCA reports with root cause analysis\
+    \ and remediation recommendations.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-southeast-1.amazonaws.com/apj/can-aaipe:specialist-generic-agent-1.2.4\"\
+    ,\n      \"version\": \"1.2.0\",\n      \"updated_at\": \"2026-01-21T14:30:00.000000\"\n    }\n  },\n\
+    \  \"specialist_syslog\": {\n    \"syslog-agent\": {\n      \"agent_id\": \"syslog-agent\",\n    \
+    \  \"category\": \"specialist\",\n      \"name\": \"Syslog Agent\",\n      \"capability\": \"Analyzes\
+    \ Cisco device syslogs to detect hardware failures, network protocol issues, security concerns, and\
+    \ service degradation. Uses adaptive sliding window analysis with AI to provide severity-classified\
+    \ diagnostics and actionable remediation recommendations.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:syslog-agent-0.1\"\
+    ,\n      \"version\": \"0.1\",\n      \"updated_at\": \"2026-01-21T13:47:56.613215\"\n    }\n  },\n\
+    \  \"specialist_configchanges\": {\n    \"configchanges-agent\": {\n      \"agent_id\": \"configchanges-agent\"\
+    ,\n      \"category\": \"specialist\",\n      \"name\": \"ConfigChanges Agent\",\n      \"capability\"\
+    : \"Analyzes network device configuration changes by integrating with NSO for rollback history, correlating\
+    \ configuration modifications with network incidents, detecting unauthorized changes, and providing\
+    \ change impact analysis with NSO credential management via ACS.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:configchanges-agent-0.1\"\
+    ,\n      \"version\": \"0.1\",\n      \"updated_at\": \"2026-01-09T00:00:00.000000\"\n    }\n  },\n\
+    \  \"specialist_zerotrust_config_guardian\": {\n    \"zerotrust-config-guardian-agent\": {\n     \
+    \ \"agent_id\": \"zerotrust-config-guardian-agent\",\n      \"category\": \"specialist\",\n      \"\
+    name\": \"ZeroTrust Config Guardian Agent\",\n      \"capability\": \"Zero-Trust configuration compliance\
+    \ validation, Plan event authorization analysis, Intent matching between config changes and approved\
+    \ plans, Time window correlation with incident timing, NSO rollback and PE API integration via MCP,\
+    \ Two-part compliance logic (Authorization + Timing), 17-case compliance matrix, Root cause analysis\
+    \ with timing categorization\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-southeast-1.amazonaws.com/apj/can-aaipe:specialist-zerotrust-config-guardian-agent-0.1.35\"\
+    ,\n      \"version\": \"0.1.35\",\n      \"updated_at\": \"2026-02-09T00:00:00.000000\"\n    }\n \
+    \ },\n  \"intent-config-gen\": {\n    \"mra-intent-config-gen\": {\n      \"agent_id\": \"mra-intent-config-gen\"\
+    ,\n      \"category\": \"mra\",\n      \"name\": \"Mra Intent Config Gen\",\n      \"capability\"\
+    : \"Generates network device configurations from user intent descriptions. Takes natural language\
+    \ or structured intent inputs and produces validated IOS XR configuration recommendations for deployment.\"\
+    ,\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-agent-intent-0.1\"\
+    ,\n      \"version\": \"1.1.0\",\n      \"updated_at\": \"2026-01-21T14:39:56.025681\"\n    }\n  },\n\
+    \  \"zero-config-trust\": {\n    \"mra-zero-config-trust\": {\n      \"agent_id\": \"mra-zero-config-trust\"\
+    ,\n      \"category\": \"mra\",\n      \"name\": \"Mra Zero Config Trust\",\n      \"capability\"\
+    : \"Validates configuration changes against Zero-Trust compliance policies. Verifies that configuration\
+    \ modifications are authorized by approved change plans, correlates changes with planned maintenance\
+    \ windows, and detects unauthorized or unplanned configuration drift.\",\n      \"image_url\": \"\
+    252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-ztc-agent-0.1\",\n      \"version\"\
+    : \"1.1.0\",\n      \"updated_at\": \"2026-01-21T14:39:56.025681\"\n    }\n  },\n  \"specialist_hardware_ios_xr\"\
+    : {\n    \"hardware-ios-xr-agent\": {\n      \"agent_id\": \"hardware-ios-xr-agent\",\n      \"category\"\
+    : \"specialist\",\n      \"name\": \"Hardware IOS-XR Agent\",\n      \"capability\": \"Diagnoses Cisco\
+    \ IOS-XR hardware and platform health on ASR9k, ASR8k, NCS540, NCS560 and NCS55A2: executes 17 diagnostic\
+    \ tools across 4 parallel priority tiers covering platform health and inventory, power and environment,\
+    \ linecard and fabric plane status, RSP redundancy and switchover history, optics and transceivers,\
+    \ CPU and memory utilisation, hardware error logs, context crashes, active alarms, reload history,\
+    \ filesystem usage, and software and configuration state; then correlates every detected issue against\
+    \ the reported MRA ticket problem to separate related from unrelated findings and rank root-cause\
+    \ candidates by severity and confidence.\",\n      \"image_url\": \"252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ios_xr-agent-0.1\"\
+    ,\n      \"version\": \"0.1\",\n      \"updated_at\": \"2026-07-29T00:00:00.000000\"\n     }\n   \
+    \ },\n   \"specialist_hardware_ios_xe\": {\n     \"hardware-ios-xe-agent\": {\n       \"agent_id\"\
+    : \"hardware-ios-xe-agent\",\n       \"category\": \"specialist\",\n       \"name\": \"Hardware IOS-XE\
+    \ Agent\",\n       \"capability\": \"Diagnoses Cisco IOS-XE hardware and platform health on ASR920\
+    \ series routers: executes 14 ASR920-validated diagnostic tools across 4 parallel priority tiers covering\
+    \ platform health and inventory, power and environment sensors, hardware error logs, CPU and memory\
+    \ utilisation, optics and transceivers, module and control-processor status, active and facility alarms,\
+    \ crash and exception logs, filesystem usage, and software version and configuration state; then correlates\
+    \ every detected issue against the reported MRA ticket problem to separate related from unrelated\
+    \ findings and rank root-cause candidates by severity and confidence.\",\n        \"image_url\": \"\
+    252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ios_xe-agent-0.1\",\n        \"version\"\
+    : \"0.1\",\n        \"updated_at\": \"2026-07-29T00:00:00.000000\"\n     }\n    }\n}\n"
+kind: ConfigMap
+metadata:
+  labels:
+    app: ajms
+  name: ajms-config
+  namespace: can-aaipe

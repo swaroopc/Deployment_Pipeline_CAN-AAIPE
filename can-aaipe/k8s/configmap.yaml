@@ -1,0 +1,48 @@
+apiVersion: v1
+data:
+  HOST: 0.0.0.0
+  OSUPGRADE_ACS_BASE_URL: http://agent-config-service.can-aaipe.svc.cluster.local:8080
+  OSUPGRADE_ACS_MAX_RETRIES: '3'
+  OSUPGRADE_ACS_REFRESH_FAILURE_RETRY_SECONDS: '30'
+  OSUPGRADE_ACS_REFRESH_INTERVAL_SECONDS: '300'
+  OSUPGRADE_ACS_REQUEST_TIMEOUT_SECONDS: '10'
+  OSUPGRADE_ACS_RETRY_BACKOFF_SECONDS: '0.5'
+  OSUPGRADE_CWM_AUTH_REQUEST_TIMEOUT_SECONDS: '120'
+  OSUPGRADE_CWM_BASE_URL: https://10.58.237.6:30603
+  OSUPGRADE_CWM_TLS_VERIFY: 'false'
+  OSUPGRADE_CWM_WEBHOOK_MAX_RETRIES: '3'
+  OSUPGRADE_CWM_WEBHOOK_REQUEST_TIMEOUT_SECONDS: '10'
+  OSUPGRADE_DEBUG_DUMP_DIR: /tmp/debug-dumps
+  OSUPGRADE_DEBUG_DUMP_ENABLED: 'true'
+  OSUPGRADE_DEMO: 'true'
+  OSUPGRADE_KAFKA_POSTCHECK_REQUEST_TOPIC: os-upgrade.postcheck.request
+  OSUPGRADE_KAFKA_POSTCHECK_RESULT_TOPIC: os-sp-mra
+  OSUPGRADE_KAFKA_PRECHECK_REQUEST_TOPIC: os-upgrade.precheck.request
+  OSUPGRADE_KAFKA_PRECHECK_RESULT_TOPIC: os-sp-mra
+  OSUPGRADE_LLM_TLS_VERIFY: 'false'
+  OSUPGRADE_MCP_REQUEST_TIMEOUT_SECONDS: '30'
+  OSUPGRADE_REDIS_HOST: redis-stack-server.default.svc.cluster.local
+  OSUPGRADE_REDIS_PORT: '6379'
+  PORT: '8000'
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/name: osupgrade-agent
+    app.kubernetes.io/part-of: os-upgrade
+  name: osupgrade-agent-config
+  namespace: can-aaipe
+---
+apiVersion: v1
+data:
+  KAFKA_AUTO_OFFSET_RESET: earliest
+  KAFKA_BROKERS: kafka-service.mcp-server.svc.cluster.local:9092
+  KAFKA_CLIENT_ID: postcheck-service
+  KAFKA_CONSUMER_GROUP: postcheck-service
+  KAFKA_INPUT_TOPIC: postcheck.input
+  KAFKA_OUTPUT_TOPIC: os-sp-mra
+kind: ConfigMap
+metadata:
+  labels:
+    app: postcheck-service
+  name: postcheck-service-config
+  namespace: can-aaipe

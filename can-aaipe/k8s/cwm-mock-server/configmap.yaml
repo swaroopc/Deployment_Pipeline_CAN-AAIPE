@@ -1,0 +1,7 @@
+apiVersion: v1
+data:
+  MAX_EVENTS: '10'
+kind: ConfigMap
+metadata:
+  name: cwm-mock-server-config
+  namespace: can-aaipe

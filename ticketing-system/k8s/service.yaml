@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: assignment-service
+  name: assignment-service
+  namespace: ticketing-system
+spec:
+  ports:
+    - name: http
+      port: 8004
+      protocol: TCP
+      targetPort: 8004
+  selector:
+    app: assignment-service
+  type: ClusterIP

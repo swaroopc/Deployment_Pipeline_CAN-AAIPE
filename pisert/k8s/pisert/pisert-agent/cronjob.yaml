@@ -1,0 +1,186 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app: pisert-agent
+    component: cronjob
+  name: pisert-daily-ingestion
+  namespace: pisert
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            app: pisert-agent
+            component: cronjob
+        spec:
+          containers:
+            - command:
+                - /bin/sh
+                - -c
+                - |
+                  #!/bin/sh
+                  # Daily Cisco Advisory Ingestion Script
+
+                  # Configuration
+                  API_URL="http://${API_HOST}:${API_PORT}/api/ingest/cisco-advisories"
+
+                  # Function to log messages
+                  log() {
+                      echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1"
+                  }
+
+                  # Start ingestion
+                  log "================================================"
+                  log "Starting Cisco advisory ingestion"
+                  log "API URL: ${API_URL}"
+                  log "================================================"
+
+                  # Make API request
+                  response=$(curl -s -w "\n%{http_code}" -X POST "${API_URL}")
+                  http_code=$(echo "$response" | tail -n1)
+                  body=$(echo "$response" | sed '$d')
+
+                  # Check response
+                  if [ "$http_code" = "200" ]; then
+                      log "✅ Ingestion triggered successfully"
+                      log "Response: ${body}"
+                      exit 0
+                  else
+                      log "❌ Ingestion failed with HTTP ${http_code}"
+                      log "Response: ${body}"
+                      exit 1
+                  fi
+              env:
+                - name: TZ
+                  value: Asia/Kolkata
+                - name: API_HOST
+                  value: pisert-agent-service
+                - name: API_PORT
+                  value: '8080'
+              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:curl-0.1
+              imagePullPolicy: IfNotPresent
+              name: ingestion-trigger
+              resources:
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+          restartPolicy: OnFailure
+      ttlSecondsAfterFinished: 3600
+  schedule: 0 2 * * *
+  successfulJobsHistoryLimit: 3
+  suspend: false
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app: pisert-agent
+    component: cronjob
+  name: pisert-inventory-sync
+  namespace: pisert
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app: pisert-agent
+            component: cronjob
+        spec:
+          containers:
+            - command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+
+                  SYNC_URL="http://${API_HOST}:${API_PORT}/api/inventory/sync"
+                  STATUS_URL="http://${API_HOST}:${API_PORT}/api/inventory/sync/status"
+                  TS() { date '+%Y-%m-%d %H:%M:%S'; }
+
+                  echo "[$(TS)] === Inventory sync triggered ==="
+                  echo "[$(TS)] POST ${SYNC_URL}"
+
+                  trigger_response=$(curl -sS -w "\n%{http_code}" -X POST "${SYNC_URL}")
+                  trigger_http=$(echo "${trigger_response}" | tail -n1)
+                  trigger_body=$(echo "${trigger_response}" | sed '$d')
+
+                  if [ "${trigger_http}" != "202" ] && [ "${trigger_http}" != "200" ]; then
+                    echo "[$(TS)] FAILED: trigger returned HTTP ${trigger_http}"
+                    echo "${trigger_body}"
+                    exit 1
+                  fi
+
+                  echo "[$(TS)] Trigger accepted (${trigger_http}). Polling status..."
+                  echo "${trigger_body}"
+
+                  elapsed=0
+                  while [ "${elapsed}" -lt "${SYNC_MAX_WAIT_SECONDS}" ]; do
+                    sleep "${SYNC_POLL_INTERVAL}"
+                    elapsed=$((elapsed + SYNC_POLL_INTERVAL))
+
+                    status_response=$(curl -sS "${STATUS_URL}" || echo '{"state":"unknown"}')
+                    state=$(echo "${status_response}" | sed -n 's/.*"state"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+                    fetched=$(echo "${status_response}" | sed -n 's/.*"total_fetched"[[:space:]]*:[[:space:]]*\([0-9]*\).*/\1/p')
+
+                    echo "[$(TS)] [+${elapsed}s] state=${state:-unknown} total_fetched=${fetched:-0}"
+
+                    case "${state}" in
+                      completed)
+                        echo "[$(TS)] === Inventory sync COMPLETED ==="
+                        echo "${status_response}"
+                        exit 0
+                        ;;
+                      failed)
+                        echo "[$(TS)] === Inventory sync FAILED ==="
+                        echo "${status_response}"
+                        exit 1
+                        ;;
+                      running|unknown|"")
+                        # keep polling
+                        ;;
+                      *)
+                        echo "[$(TS)] Unknown state '${state}', continuing to poll"
+                        ;;
+                    esac
+                  done
+
+                  echo "[$(TS)] TIMEOUT after ${SYNC_MAX_WAIT_SECONDS}s. Last status:"
+                  curl -sS "${STATUS_URL}" || true
+                  exit 1
+              env:
+                - name: TZ
+                  value: Asia/Kolkata
+                - name: API_HOST
+                  value: pisert-agent-service
+                - name: API_PORT
+                  value: '8080'
+                - name: SYNC_MAX_WAIT_SECONDS
+                  value: '5400'
+                - name: SYNC_POLL_INTERVAL
+                  value: '30'
+              image: docker.io/curlimages/curl:latest
+              imagePullPolicy: IfNotPresent
+              name: inventory-sync-trigger
+              resources:
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+          restartPolicy: OnFailure
+      ttlSecondsAfterFinished: 3600
+  schedule: 0 3 * * *
+  successfulJobsHistoryLimit: 3
+  suspend: false

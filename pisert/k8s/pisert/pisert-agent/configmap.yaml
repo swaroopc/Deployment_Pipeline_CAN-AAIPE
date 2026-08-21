@@ -1,0 +1,46 @@
+apiVersion: v1
+data:
+  AJMS_URL: http://ajms.can-aaipe.svc.cluster.local:8090
+  APP_HOST: 0.0.0.0
+  APP_PORT: '8080'
+  AWS_REGION: ap-southeast-1
+  BEDROCK_EMBEDDING_REGION: us-east-1
+  BEDROCK_REGION: us-east-1
+  DEBUG: 'false'
+  EMBEDDING_MODEL: vllm:sp-llama-embed-nemotron-8b
+  HTTPS_PROXY: http://prodproxy.jio.com:8080
+  HTTP_PROXY: http://prodproxy.jio.com:8080
+  KAFKA_BOOTSTRAP_SERVERS: kafka-service.mcp-server.svc.cluster.local:9092
+  KG_ENABLED: 'true'
+  KG_SERVICE_URL: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+  KG_TIMEOUT: '30'
+  LLM_AWS_REGION: ap-southeast-1
+  LLM_CLIENT_PRIORITY: vllm
+  LLM_PROVIDER: vllm
+  LOG_LEVEL: INFO
+  MCP_SERVER_URL: http://mcp-server.mcp-server.svc.cluster.local:5000
+  NO_PROXY: localhost,127.0.0.1,.svc,.svc.cluster.local,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,qdrant-service,redis-service,3.237.51.188,10.172.220.150
+  QDRANT_COLLECTION: psirt_advisories
+  QDRANT_HOST: qdrant-service
+  QDRANT_PORT: '6333'
+  REDIS_ENABLED: 'true'
+  REDIS_URL: redis://redis-service:6379/0
+  TZ: Asia/Kolkata
+  USE_ACS: 'false'
+  VLLM_API_KEY: dummy
+  VLLM_BASE_URL: https://10.172.220.150/dnm/v1
+  VLLM_EMBEDDING_BASE_URL: https://10.172.220.150/embed/v1
+  VLLM_EMBEDDING_DIMENSION: '4096'
+  VLLM_EMBEDDING_MODEL: sp-llama-embed-nemotron-8b
+  VLLM_MAX_TOKENS: '8196'
+  VLLM_MODEL: sp-DNM-exp-3-27b-it
+  VLLM_TEMPERATURE: '0.0'
+  http_proxy: http://prodproxy.jio.com:8080
+  https_proxy: http://prodproxy.jio.com:8080
+  no_proxy: localhost,127.0.0.1,.svc,.svc.cluster.local,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,qdrant-service,redis-service,3.237.51.188,10.172.220.150
+kind: ConfigMap
+metadata:
+  labels:
+    app: pisert-agent
+  name: pisert-agent-config
+  namespace: pisert

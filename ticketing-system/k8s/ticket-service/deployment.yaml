@@ -1,0 +1,161 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: ticket-service
+    component: backend
+  name: ticket-service
+  namespace: ticketing-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ticket-service
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ticket-service
+    spec:
+      containers:
+        - env:
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  key: TZ
+                  name: ai-ticketing-config
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_HOST
+                  name: ai-ticketing-config
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_PORT
+                  name: ai-ticketing-config
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_DB
+                  name: ai-ticketing-config
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_USER
+                  name: ai-ticketing-config
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_PASSWORD
+                  name: ai-ticketing-secrets
+            - name: DATABASE_URL
+              value: postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_BOOTSTRAP_SERVERS
+                  name: ai-ticketing-config
+            - name: KAFKA_TOPIC_TICKET_CREATED
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_TOPIC_TICKET_CREATED
+                  name: ai-ticketing-config
+            - name: KAFKA_TOPIC_TICKET_CLASSIFIED
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_TOPIC_TICKET_CLASSIFIED
+                  name: ai-ticketing-config
+            - name: KAFKA_TOPIC_IO_INGRESS
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_TOPIC_IO_INGRESS
+                  name: ai-ticketing-config
+            - name: TICKET_INTELLIGENCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: TICKET_INTELLIGENCE_URL
+                  name: ai-ticketing-config
+            - name: AUTH_POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  key: AUTH_POSTGRES_HOST
+                  name: ai-ticketing-config
+            - name: AUTH_POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  key: AUTH_POSTGRES_PORT
+                  name: ai-ticketing-config
+            - name: AUTH_POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  key: AUTH_POSTGRES_DB
+                  name: ai-ticketing-config
+            - name: AUTH_POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  key: AUTH_POSTGRES_USER
+                  name: ai-ticketing-config
+            - name: AUTH_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: AUTH_POSTGRES_PASSWORD
+                  name: ai-ticketing-secrets
+            - name: REDIS_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: REDIS_URL
+                  name: ai-ticketing-config
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: JWT_SECRET_KEY
+                  name: ai-ticketing-secrets
+            - name: JWT_ALGORITHM
+              valueFrom:
+                configMapKeyRef:
+                  key: JWT_ALGORITHM
+                  name: ai-ticketing-config
+            - name: ACCESS_TOKEN_EXPIRE_HOURS
+              valueFrom:
+                configMapKeyRef:
+                  key: ACCESS_TOKEN_EXPIRE_HOURS
+                  name: ai-ticketing-config
+            - name: REFRESH_TOKEN_EXPIRE_DAYS
+              valueFrom:
+                configMapKeyRef:
+                  key: REFRESH_TOKEN_EXPIRE_DAYS
+                  name: ai-ticketing-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ai-ticketing-ticket-service-0.9.7
+          imagePullPolicy: Always
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: ticket-service
+          ports:
+            - containerPort: 8001
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 15
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 500m
+              memory: 512Mi
+      imagePullSecrets:
+        - name: ecr-registry-secret

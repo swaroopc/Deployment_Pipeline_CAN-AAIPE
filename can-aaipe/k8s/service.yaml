@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: agent-config-service
+    type: external-reference
+  name: agent-config-service
+  namespace: can-aaipe
+spec:
+  externalName: agent-config-service.default.svc.cluster.local
+  ports:
+    - port: 8080
+      protocol: TCP
+      targetPort: 8080
+  type: ExternalName
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mra-transport-rca
+  namespace: can-aaipe
+spec:
+  ports:
+    - nodePort: 30102
+      port: 8000
+      protocol: TCP
+      targetPort: 8000
+  selector:
+    app: mra-transport-rca
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agent-type: postcheck
+    app: postcheck-agent
+  name: postcheck-agent
+  namespace: can-aaipe
+spec:
+  ports:
+    - name: http
+      nodePort: 32110
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: postcheck-agent
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agent-type: precheck
+    app: precheck-agent
+  name: precheck-agent
+  namespace: can-aaipe
+spec:
+  ports:
+    - name: http
+      nodePort: 32100
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+  selector:
+    app: precheck-agent
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: sa-nsa
+    version: v1.0.0
+  name: sa-nsa
+  namespace: can-aaipe
+spec:
+  ports:
+    - name: http
+      nodePort: 31059
+      port: 8082
+      protocol: TCP
+      targetPort: 8000
+  selector:
+    app: sa-nsa
+    version: v1.0.0
+  type: NodePort
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: string
+  namespace: can-aaipe
+spec:
+  ports:
+    - nodePort: 32095
+      port: 8000
+      protocol: TCP
+      targetPort: 8000
+  selector:
+    app: string
+  type: NodePort

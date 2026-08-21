@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    app: kg-update
+    component: sync
+    tier: sandbox
+  name: pvc-kg-csvs
+  namespace: kg-sandbox
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 5Gi
+  volumeName: pv-kg-csvs

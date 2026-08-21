@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: electric
+    component: streaming
+  name: electric
+  namespace: audit-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: electric
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: electric
+    spec:
+      containers:
+        - env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  key: database-url
+                  name: electric-secret
+            - name: ELECTRIC_INSECURE
+              value: 'true'
+          image: electricsql/electric:latest
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            tcpSocket:
+              port: 3000
+          name: electric
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            tcpSocket:
+              port: 3000
+          resources:
+            limits:
+              cpu: '1'
+              memory: 1Gi
+            requests:
+              cpu: 200m
+              memory: 256Mi
+      enableServiceLinks: false
+      initContainers:
+        - command:
+            - sh
+            - -c
+            - |
+              set -e
+              echo "Waiting for Postgres to accept connections..."
+              for i in $(seq 1 30); do
+                if pg_isready -d "$ADMIN_URL" >/dev/null 2>&1; then
+                  echo "Postgres is ready."
+                  break
+                fi
+                echo "  ...not ready yet (attempt $i/30)"
+                sleep 2
+              done
+
+              echo "Ensuring database audit_stream exists..."
+              if ! psql "$ADMIN_URL" -tAc "SELECT 1 FROM pg_database WHERE datname='audit_stream'" | grep -q 1; then
+                psql "$ADMIN_URL" -c "CREATE DATABASE audit_stream"
+                echo "Created audit_stream."
+              else
+                echo "audit_stream already exists."
+              fi
+              echo "Applying streaming schema..."
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -f /schema/schema.sql
+              echo "Schema ready."
+          env:
+            - name: ADMIN_URL
+              valueFrom:
+                secretKeyRef:
+                  key: admin-database-url
+                  name: electric-secret
+            - name: DB_URL
+              valueFrom:
+                secretKeyRef:
+                  key: database-url
+                  name: electric-secret
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          name: ensure-db
+          volumeMounts:
+            - mountPath: /schema
+              name: schema
+      volumes:
+        - configMap:
+            name: electric-schema
+          name: schema

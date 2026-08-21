@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: kg-ui
+    component: ui
+    tier: sandbox
+  name: kg-ui
+  namespace: kg-sandbox
+spec:
+  ports:
+    - name: http
+      nodePort: 30000
+      port: 3000
+      protocol: TCP
+      targetPort: 3000
+  selector:
+    app: kg-ui
+  type: NodePort

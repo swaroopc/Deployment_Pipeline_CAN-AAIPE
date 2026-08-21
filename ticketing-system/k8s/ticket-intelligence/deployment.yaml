@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: ticket-intelligence
+    component: ai
+  name: ticket-intelligence
+  namespace: ticketing-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ticket-intelligence
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: ticket-intelligence
+    spec:
+      containers:
+        - env:
+            - name: POSTGRES_HOST
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_HOST
+                  name: ai-ticketing-config
+            - name: POSTGRES_PORT
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_PORT
+                  name: ai-ticketing-config
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_DB
+                  name: ai-ticketing-config
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  key: POSTGRES_USER
+                  name: ai-ticketing-config
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: POSTGRES_PASSWORD
+                  name: ai-ticketing-secrets
+            - name: DATABASE_URL
+              value: postgresql+asyncpg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_BOOTSTRAP_SERVERS
+                  name: ai-ticketing-config
+            - name: KAFKA_TOPIC_TICKET_CREATED
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_TOPIC_TICKET_CREATED
+                  name: ai-ticketing-config
+            - name: KAFKA_TOPIC_TICKET_CLASSIFIED
+              valueFrom:
+                configMapKeyRef:
+                  key: KAFKA_TOPIC_TICKET_CLASSIFIED
+                  name: ai-ticketing-config
+            - name: LLM_PROVIDER
+              valueFrom:
+                configMapKeyRef:
+                  key: LLM_PROVIDER
+                  name: ai-ticketing-config
+            - name: VLLM_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  key: VLLM_MODEL
+                  name: ai-ticketing-config
+            - name: VLLM_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: VLLM_BASE_URL
+                  name: ai-ticketing-config
+            - name: VLLM_API_KEY
+              valueFrom:
+                configMapKeyRef:
+                  key: VLLM_API_KEY
+                  name: ai-ticketing-config
+            - name: VLLM_TEMPERATURE
+              valueFrom:
+                configMapKeyRef:
+                  key: VLLM_TEMPERATURE
+                  name: ai-ticketing-config
+            - name: VLLM_MAX_TOKENS
+              valueFrom:
+                configMapKeyRef:
+                  key: VLLM_MAX_TOKENS
+                  name: ai-ticketing-config
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ai-ticketing-ticket-intelligence-0.9.2
+          imagePullPolicy: Always
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 30
+            periodSeconds: 60
+            timeoutSeconds: 30
+          name: ticket-intelligence
+          ports:
+            - containerPort: 8003
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 20
+          resources:
+            limits:
+              cpu: '2'
+              memory: 2Gi
+            requests:
+              cpu: '1'
+              memory: 1Gi
+      imagePullSecrets:
+        - name: ecr-registry-secret

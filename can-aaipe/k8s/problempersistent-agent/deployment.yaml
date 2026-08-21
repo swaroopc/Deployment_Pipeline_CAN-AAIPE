@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agent-type: problempersistent
+    app: problempersistent-agent
+  name: problempersistent-agent
+  namespace: can-aaipe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: problempersistent-agent
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        agent-type: problempersistent
+        app: problempersistent-agent
+    spec:
+      containers:
+        - env:
+            - name: AGENT_TYPE
+              value: problempersistent
+            - name: AGENT_ENVIRONMENT
+              value: production
+            - name: CATALOG_PATH
+              value: /app/config/commands.yaml
+            - name: KAFKA_BROKER
+              value: kafka-service.mcp-server.svc.cluster.local:9092
+            - name: KAFKA_AUTO_OFFSET_RESET
+              value: earliest
+            - name: KAFKA_MAX_CONCURRENT_TASK
+              value: '20'
+            - name: MCP_MAX_CONCURRENCY
+              value: '6'
+            - name: MCP_CONNECT_TIMEOUT_S
+              value: '30'
+            - name: MAX_CONCURRENT_LLM
+              value: '10'
+            - name: LLM_PROVIDER
+              value: vllm
+            - name: LLM_CLIENT_PRIORITY
+              value: vllm
+            - name: VLLM_BASE_URL
+              value: https://10.172.220.150/dnm/v1
+            - name: VLLM_MODEL
+              value: sp-DNM-exp-3-27b-it
+            - name: VLLM_API_KEY
+              value: not-needed
+            - name: VLLM_TEMPERATURE
+              value: '0.0'
+            - name: USE_ACS
+              value: 'true'
+            - name: ACS_AGENT_ID
+              value: specialist_agent
+            - name: ACS_HOST
+              value: agent-config-service.default.svc.cluster.local
+            - name: ACS_PORT
+              value: '8080'
+            - name: MCP_URL
+              value: http://mcp-server.mcp-server.svc.cluster.local:5000/mcp
+            - name: MAX_TOOL_ROUNDS
+              value: '8'
+            - name: MAX_TOTAL_COMMANDS
+              value: '20'
+            - name: MCP_CALL_TIMEOUT_S
+              value: '60'
+            - name: KG_URL
+              value: http://kgupdate-v4.kgupdate-v4.svc.cluster.local:8007
+            - name: JOB_BUDGET_S
+              value: '1500'
+            - name: KAFKA_MAX_POLL_INTERVAL_MS
+              value: '1800000'
+            - name: RECHECK_ENABLED
+              value: 'true'
+            - name: RECHECK_DELAY_S
+              value: '300'
+            - name: LOG_LEVEL
+              value: INFO
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:problempersistent-agent-0.9
+          imagePullPolicy: Always
+          name: problempersistent-agent
+          resources:
+            limits:
+              cpu: '1'
+              memory: 2Gi
+            requests:
+              cpu: 500m
+              memory: 1Gi
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      terminationGracePeriodSeconds: 1500

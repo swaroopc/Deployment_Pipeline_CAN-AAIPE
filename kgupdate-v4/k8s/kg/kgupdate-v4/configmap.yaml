@@ -1,0 +1,48 @@
+apiVersion: v1
+data:
+  ACS_HOST: agent-config-service.default.svc.cluster.local
+  ACS_PORT: '8080'
+  CRONJOB_NAME: kgupdate-sync-test
+  DGRAPH_ALPHA_HOST: dgraph-alpha-v2.kgupdate-v2.svc.cluster.local
+  DGRAPH_ALPHA_HOSTS: dgraph-alpha-v2.kgupdate-v2.svc.cluster.local:9080
+  DGRAPH_ALPHA_PORT: '9080'
+  INVENTORY_DEVICES_PAGE_SIZE: '1000'
+  K8S_NAMESPACE: kgupdate-v4
+  KUBERNETES_NAMESPACE: kgupdate-v4
+  LOG_LEVEL: INFO
+  PATH_GRAPH_TTL_SECONDS: '864000'
+  PYTHONUNBUFFERED: '1'
+  REDIS_URL: redis://redis-service.default.svc.cluster.local:6379/7
+kind: ConfigMap
+metadata:
+  labels:
+    app: kgupdate-v4
+  name: kgupdate-v4-config
+  namespace: kgupdate-v4
+---
+apiVersion: v1
+data:
+  default.conf: "server {\n    listen 8080;\n    server_name localhost;\n\n    root /usr/share/nginx/html;\n\
+    \    index index.html;\n\n    # Use Kubernetes CoreDNS ClusterIP for dynamic upstream resolution\n\
+    \    # Verify with: kubectl get svc kube-dns -n kube-system -o jsonpath='{.spec.clusterIP}'\n    resolver\
+    \ 10.96.0.10 valid=10s ipv6=off;\n    resolver_timeout 5s;\n\n    # Enable gzip compression\n    gzip\
+    \ on;\n    gzip_types text/plain text/css application/json application/javascript text/xml application/xml\
+    \ application/xml+rss text/javascript;\n\n    # Proxy API requests to the scheduler service\n    location\
+    \ /api/ {\n        set $backend \"kgupdate-v4.kgupdate-v4.svc.cluster.local\";\n        proxy_pass\
+    \ http://$backend:8007;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP\
+    \ $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header\
+    \ X-Forwarded-Proto $scheme;\n    }\n\n    # Proxy health check endpoints\n    location /health/ {\n\
+    \        set $backend \"kgupdate-v4.kgupdate-v4.svc.cluster.local\";\n        proxy_pass http://$backend:8007;\n\
+    \        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n    }\n \
+    \   \n    # Proxy DGraph queries\n    # location /dgraph/ {\n    #     proxy_pass http://dgraph-alpha:8080/;\n\
+    \    #     proxy_set_header Host $host;\n    #     proxy_set_header X-Real-IP $remote_addr;\n    \
+    \    \n    #     # Handle CORS\n    #     add_header 'Access-Control-Allow-Origin' '*' always;\n \
+    \   #     add_header 'Access-Control-Allow-Methods' 'GET, POST, OPTIONS' always;\n    #     add_header\
+    \ 'Access-Control-Allow-Headers' 'DNT,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Range'\
+    \ always;\n        \n    #     if ($request_method = 'OPTIONS') {\n    #         return 204;\n   \
+    \ #     }\n    # }\n    \n    # Serve the UI\n    location / {\n        try_files $uri $uri/ /index.html;\n\
+    \    }\n}\n"
+kind: ConfigMap
+metadata:
+  name: kgupdate-v4-nginx-config
+  namespace: kgupdate-v4

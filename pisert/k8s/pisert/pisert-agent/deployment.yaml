@@ -51,7 +51,7 @@ spec:
                 name: pisert-agent-config
             - secretRef:
                 name: pisert-agent-secrets
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:psirt-agent-6.7.2
+          image: harbor.lab.internal/crosswork/crosswork-e:psirt-agent-6.7.2
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

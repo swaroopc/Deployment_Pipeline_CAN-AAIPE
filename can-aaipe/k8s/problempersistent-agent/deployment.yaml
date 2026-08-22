@@ -87,7 +87,7 @@ spec:
                 fieldRef:
                   apiVersion: v1
                   fieldPath: metadata.namespace
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:problempersistent-agent-0.9
+          image: harbor.lab.internal/crosswork/crosswork-e:problempersistent-agent-0.9
           imagePullPolicy: Always
           name: problempersistent-agent
           resources:

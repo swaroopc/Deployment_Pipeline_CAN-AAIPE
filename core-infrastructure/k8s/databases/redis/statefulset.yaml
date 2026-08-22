@@ -31,7 +31,7 @@ spec:
         - command:
             - redis-server
             - /etc/redis/redis.conf
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:redis-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:redis-0.1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             exec:

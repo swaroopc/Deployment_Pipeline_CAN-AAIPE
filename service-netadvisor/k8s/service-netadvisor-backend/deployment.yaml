@@ -22,7 +22,7 @@ spec:
         - envFrom:
             - configMapRef:
                 name: service-netadvisor-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-backend-v0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:service-netadvisor-backend-v0.1
           imagePullPolicy: Always
           livenessProbe:
             httpGet:
@@ -56,6 +56,6 @@ spec:
             - /app/Services
             - /app/Service-degration
             - /app/backend/schema/schema.dgraph
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:service-netadvisor-backend-v0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:service-netadvisor-backend-v0.1
           imagePullPolicy: Always
           name: load-data

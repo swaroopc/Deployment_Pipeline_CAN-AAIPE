@@ -42,7 +42,7 @@ spec:
                 secretKeyRef:
                   key: EXTERNAL_DEVICE_API_KEY
                   name: pems-secrets
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:pems-backend-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:pems-backend-0.1
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

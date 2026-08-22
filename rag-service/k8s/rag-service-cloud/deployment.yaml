@@ -27,7 +27,7 @@ spec:
                 name: rag-service-cloud-config
             - secretRef:
                 name: rag-service-cloud-secrets
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:rag-service-dev-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:rag-service-dev-0.1
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

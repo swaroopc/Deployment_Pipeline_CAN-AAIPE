@@ -46,7 +46,7 @@ spec:
         - envFrom:
             - configMapRef:
                 name: pems-mcp-server-configmap
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mcp-server-pems-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:mcp-server-pems-0.1
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

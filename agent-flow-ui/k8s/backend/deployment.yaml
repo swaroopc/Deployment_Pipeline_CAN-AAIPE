@@ -40,7 +40,7 @@ spec:
               value: cisco
             - name: POSTGRES_PASSWORD
               value: cisco123
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:agent-flow-ui-backend-0.3
+          image: harbor.lab.internal/crosswork/crosswork-e:agent-flow-ui-backend-0.3
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

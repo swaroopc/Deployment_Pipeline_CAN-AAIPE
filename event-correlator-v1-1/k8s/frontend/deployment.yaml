@@ -25,7 +25,7 @@ spec:
         component: frontend
     spec:
       containers:
-        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:event-correlator-frontend-v1.1
+        - image: harbor.lab.internal/crosswork/crosswork-e:event-correlator-frontend-v1.1
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

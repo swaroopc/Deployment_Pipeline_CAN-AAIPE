@@ -47,7 +47,7 @@ spec:
               value: path-computation-service.service-netadvisor
             - name: PATH_COMPUTATION_PORT
               value: '8888'
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:cnc-services-app-1.0
+          image: harbor.lab.internal/crosswork/crosswork-e:cnc-services-app-1.0
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

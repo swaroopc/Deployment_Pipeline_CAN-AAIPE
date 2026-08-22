@@ -22,7 +22,7 @@ spec:
         app: rag-admin-ui-vllm
     spec:
       containers:
-        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:rag-ui-0.1
+        - image: harbor.lab.internal/crosswork/crosswork-e:rag-ui-0.1
           imagePullPolicy: Always
           name: rag-admin-ui-vllm
           ports:

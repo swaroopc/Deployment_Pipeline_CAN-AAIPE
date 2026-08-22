@@ -22,7 +22,7 @@ spec:
                 - --max-time
                 - '60'
                 - http://config-drift-backend.config-drift-v3.svc.cluster.local:8000/api/pipeline/run
-              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:curl-0.1
+              image: harbor.lab.internal/crosswork/crosswork-e:curl-0.1
               imagePullPolicy: IfNotPresent
               name: trigger
               resources:

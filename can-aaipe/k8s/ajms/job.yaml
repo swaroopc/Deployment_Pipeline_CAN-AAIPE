@@ -105,7 +105,7 @@ spec:
               print(f"SUCCESS: All {final_count} agents registered successfully!")
               for agent in sorted(final_agents.get("agents", []), key=lambda x: x.get("agent_type", "")):
                   print(f"  {agent.get('agent_type')}: {agent.get('agent_id')} - {agent.get('image_url')}")
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ajms-1.0.0
+          image: harbor.lab.internal/crosswork/crosswork-e:ajms-1.0.0
           imagePullPolicy: IfNotPresent
           name: registry-init
           resources:

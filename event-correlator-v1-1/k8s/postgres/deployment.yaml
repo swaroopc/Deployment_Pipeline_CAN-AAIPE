@@ -45,7 +45,7 @@ spec:
                   name: event-correlator-v11-secrets
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:postgres-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:postgres-0.1
           imagePullPolicy: Always
           lifecycle:
             preStop:
@@ -98,7 +98,7 @@ spec:
               chown -R 999:999 /var/lib/postgresql/data
               chmod 700 /var/lib/postgresql/data
               echo "Permissions fixed: $(stat -c '%U:%G %a' /var/lib/postgresql/data)"
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:postgres-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:postgres-0.1
           imagePullPolicy: IfNotPresent
           name: fix-permissions
           securityContext:
@@ -111,7 +111,7 @@ spec:
             - -c
             - rm -f /var/lib/postgresql/data/pgdata/postmaster.pid && echo 'stale pid removed (or never
               existed)'
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:postgres-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:postgres-0.1
           imagePullPolicy: IfNotPresent
           name: remove-stale-pid
           securityContext:

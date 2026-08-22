@@ -49,7 +49,7 @@ spec:
                 secretKeyRef:
                   key: secret-key
                   name: minio-credentials
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:minio-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:minio-0.1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
@@ -91,7 +91,7 @@ spec:
             - sh
             - -c
             - chown -R 65532:65532 /data && chmod -R 755 /data
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:busybox-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:busybox-0.1
           imagePullPolicy: IfNotPresent
           name: init-permissions
           securityContext:

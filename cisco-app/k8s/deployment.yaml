@@ -21,7 +21,7 @@ spec:
         app: cisco-app-directory
     spec:
       containers:
-        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:cisco-app
+        - image: harbor.lab.internal/crosswork/crosswork-e:cisco-app
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

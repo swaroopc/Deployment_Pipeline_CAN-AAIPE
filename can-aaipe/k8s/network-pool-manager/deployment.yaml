@@ -38,7 +38,7 @@ spec:
                 fieldRef:
                   apiVersion: v1
                   fieldPath: metadata.namespace
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:nvms-0.2
+          image: harbor.lab.internal/crosswork/crosswork-e:nvms-0.2
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

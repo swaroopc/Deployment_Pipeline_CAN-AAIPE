@@ -66,7 +66,7 @@ spec:
           envFrom:
             - configMapRef:
                 name: audit-agent-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:audit-a2a-8.4
+          image: harbor.lab.internal/crosswork/crosswork-e:audit-a2a-8.4
           imagePullPolicy: Always
           livenessProbe:
             failureThreshold: 5

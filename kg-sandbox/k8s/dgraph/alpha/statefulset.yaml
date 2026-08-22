@@ -52,7 +52,7 @@ spec:
                 fieldRef:
                   apiVersion: v1
                   fieldPath: metadata.name
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:dgraph-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:dgraph-0.1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
@@ -98,7 +98,7 @@ spec:
                 echo "waiting for dgraph-zero-0:5080"
                 sleep 2
               done
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:busybox-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:busybox-0.1
           imagePullPolicy: IfNotPresent
           name: wait-for-zero
   updateStrategy:

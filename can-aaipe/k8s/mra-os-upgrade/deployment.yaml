@@ -28,7 +28,7 @@ spec:
               value: dgraph-alpha.kgupdate-v4.svc.cluster.local:9080
             - name: TZ
               value: Asia/Kolkata
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:mra-os-agent-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:mra-os-agent-0.1
           imagePullPolicy: Always
           name: mra
           ports:

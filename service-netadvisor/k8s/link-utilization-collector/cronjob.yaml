@@ -50,7 +50,7 @@ spec:
                   value: cnc_metrics
                 - name: MONGO_COLLECTION
                   value: cnc_link_utilization
-              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:link-utilization-collector-1.0
+              image: harbor.lab.internal/crosswork/crosswork-e:link-utilization-collector-1.0
               imagePullPolicy: Always
               name: link-utilization
               resources:

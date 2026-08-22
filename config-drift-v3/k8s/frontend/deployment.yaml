@@ -22,7 +22,7 @@ spec:
         - env:
             - name: BACKEND_URL
               value: http://backend:8000
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:config-drift-frontend-v3.3
+          image: harbor.lab.internal/crosswork/crosswork-e:config-drift-frontend-v3.3
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

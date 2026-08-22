@@ -73,7 +73,7 @@ spec:
               value: '1'
             - name: KAFKA_TRANSACTION_STATE_LOG_MIN_ISR
               value: '1'
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kafka-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:kafka-0.1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             initialDelaySeconds: 60
@@ -118,7 +118,7 @@ spec:
             - |
               chown -R 1000:1000 /var/kafka-logs
               chmod -R 755 /var/kafka-logs
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:busybox-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:busybox-0.1
           imagePullPolicy: IfNotPresent
           name: volume-permissions
           securityContext:

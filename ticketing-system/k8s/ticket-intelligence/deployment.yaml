@@ -95,7 +95,7 @@ spec:
                 configMapKeyRef:
                   key: VLLM_MAX_TOKENS
                   name: ai-ticketing-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ai-ticketing-ticket-intelligence-0.9.2
+          image: harbor.lab.internal/crosswork/crosswork-e:ai-ticketing-ticket-intelligence-0.9.2
           imagePullPolicy: Always
           livenessProbe:
             failureThreshold: 5

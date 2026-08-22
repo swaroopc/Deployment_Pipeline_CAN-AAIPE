@@ -31,7 +31,7 @@ spec:
                 secretKeyRef:
                   key: onprem-api-keys
                   name: config-search-secret
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:config-search-1.0.0
+          image: harbor.lab.internal/crosswork/crosswork-e:config-search-1.0.0
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

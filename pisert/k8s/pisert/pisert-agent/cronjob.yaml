@@ -61,7 +61,7 @@ spec:
                   value: pisert-agent-service
                 - name: API_PORT
                   value: '8080'
-              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:curl-0.1
+              image: harbor.lab.internal/crosswork/crosswork-e:curl-0.1
               imagePullPolicy: IfNotPresent
               name: ingestion-trigger
               resources:

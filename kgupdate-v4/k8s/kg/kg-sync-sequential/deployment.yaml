@@ -24,7 +24,7 @@ spec:
         - envFrom:
             - configMapRef:
                 name: update-service-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-sync-sequential-8.9.1
+          image: harbor.lab.internal/crosswork/crosswork-e:kg-sync-sequential-8.9.1
           imagePullPolicy: Always
           name: kg-sync-sequential
           resources:

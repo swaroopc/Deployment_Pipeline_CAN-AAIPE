@@ -28,7 +28,7 @@ spec:
                 configMapKeyRef:
                   key: TICKET_SERVICE_URL
                   name: ai-ticketing-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ai-ticketing-itsm-gateway-0.9.3
+          image: harbor.lab.internal/crosswork/crosswork-e:ai-ticketing-itsm-gateway-0.9.3
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

@@ -61,7 +61,7 @@ spec:
                 name: io-agent-config
             - secretRef:
                 name: can-aaipe-db-secrets
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:io-agent-6.3.0
+          image: harbor.lab.internal/crosswork/crosswork-e:io-agent-6.3.0
           imagePullPolicy: Always
           livenessProbe:
             failureThreshold: 5

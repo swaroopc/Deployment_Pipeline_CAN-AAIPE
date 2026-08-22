@@ -22,7 +22,7 @@ spec:
         - envFrom:
             - configMapRef:
                 name: config-drift-env
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:config-drift-backend-v3.3
+          image: harbor.lab.internal/crosswork/crosswork-e:config-drift-backend-v3.3
           imagePullPolicy: Always
           lifecycle:
             preStop:

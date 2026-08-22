@@ -25,7 +25,7 @@ spec:
         tier: sandbox
     spec:
       containers:
-        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-ui-sandbox-0.1
+        - image: harbor.lab.internal/crosswork/crosswork-e:kg-ui-sandbox-0.1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             initialDelaySeconds: 15

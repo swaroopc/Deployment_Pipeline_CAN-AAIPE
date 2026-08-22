@@ -21,7 +21,7 @@ spec:
         app: agent-flow-ui-frontend
     spec:
       containers:
-        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:agent-flow-ui-frontend-0.3
+        - image: harbor.lab.internal/crosswork/crosswork-e:agent-flow-ui-frontend-0.3
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

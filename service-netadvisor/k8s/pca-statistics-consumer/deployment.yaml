@@ -40,7 +40,7 @@ spec:
               value: '1000'
             - name: THRESHOLD_JITTER_P95
               value: '1000'
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:pca-statistics-consumer-latest
+          image: harbor.lab.internal/crosswork/crosswork-e:pca-statistics-consumer-latest
           imagePullPolicy: Always
           livenessProbe:
             exec:

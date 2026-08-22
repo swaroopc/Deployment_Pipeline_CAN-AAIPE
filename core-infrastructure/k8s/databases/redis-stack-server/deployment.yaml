@@ -29,7 +29,7 @@ spec:
         - env:
             - name: REDIS_ARGS
               value: --appendonly yes --dir /data
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:redis-stack-server-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:redis-stack-server-0.1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             initialDelaySeconds: 30

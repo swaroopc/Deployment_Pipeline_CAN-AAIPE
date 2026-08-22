@@ -195,7 +195,7 @@ spec:
               value: http://dgraph-alpha.kgupdate-v4.svc.cluster.local:8080
             - name: MRA_URL
               value: http://mra-v3-0-1-1106.mra-v3-0-1-1106.svc.cluster.local:8082
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:acs-0.2
+          image: harbor.lab.internal/crosswork/crosswork-e:acs-0.2
           imagePullPolicy: Always
           livenessProbe:
             failureThreshold: 5

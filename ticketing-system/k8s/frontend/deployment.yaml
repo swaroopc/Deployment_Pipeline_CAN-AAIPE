@@ -42,7 +42,7 @@ spec:
                 configMapKeyRef:
                   key: TZ
                   name: ai-ticketing-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ai-ticketing-frontend-0.9.7
+          image: harbor.lab.internal/crosswork/crosswork-e:ai-ticketing-frontend-0.9.7
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

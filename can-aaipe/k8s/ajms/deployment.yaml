@@ -56,7 +56,7 @@ spec:
               value: 'false'
             - name: ACMS_URL
               value: http://acms.can-aaipe.svc.cluster.local:9000
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:ajms-1.0.0
+          image: harbor.lab.internal/crosswork/crosswork-e:ajms-1.0.0
           imagePullPolicy: Always
           lifecycle:
             preStop:
@@ -113,7 +113,7 @@ spec:
 
               echo "Registry initialized successfully"
               ls -lh /app/config/
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:curl-0.1
+          image: harbor.lab.internal/crosswork/crosswork-e:curl-0.1
           imagePullPolicy: IfNotPresent
           name: registry-init
           resources:

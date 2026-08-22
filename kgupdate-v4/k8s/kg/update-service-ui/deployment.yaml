@@ -30,7 +30,7 @@ spec:
                   - key: node-role.kubernetes.io/control-plane
                     operator: DoesNotExist
       containers:
-        - image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-update-ui-0.1
+        - image: harbor.lab.internal/crosswork/crosswork-e:kg-update-ui-0.1
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

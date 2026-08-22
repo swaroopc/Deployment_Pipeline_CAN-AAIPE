@@ -35,7 +35,7 @@ spec:
         - envFrom:
             - configMapRef:
                 name: kgupdate-v4-config
-          image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:kg-topology-service-0.1.18
+          image: harbor.lab.internal/crosswork/crosswork-e:kg-topology-service-0.1.18
           imagePullPolicy: Always
           livenessProbe:
             httpGet:

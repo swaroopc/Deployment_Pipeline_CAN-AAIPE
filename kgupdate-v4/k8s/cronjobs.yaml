@@ -65,7 +65,7 @@ spec:
                     secretKeyRef:
                       key: pg_password
                       name: isis-etl-secrets
-              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:isis-sync-0.1
+              image: harbor.lab.internal/crosswork/crosswork-e:isis-sync-0.1
               imagePullPolicy: Always
               name: isis-etl
               resources:
@@ -148,7 +148,7 @@ spec:
                     secretKeyRef:
                       key: pg_password
                       name: tbl-sync-secrets
-              image: 252864143672.dkr.ecr.ap-south-1.amazonaws.com/crosswork-e:tbl-sync-0.1
+              image: harbor.lab.internal/crosswork/crosswork-e:tbl-sync-0.1
               imagePullPolicy: Always
               name: tbl-sync
               resources:
